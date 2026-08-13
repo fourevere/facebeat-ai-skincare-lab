@@ -1,0 +1,6 @@
+# Jetson 안전 기본 의존성입니다.
+# CUDA PyTorch/torchvision/OpenCV/TensorRT는 JetPack 시스템 패키지를 사용합니다.
+-r requirements-jetson.txt
+
+# Ultralytics는 의존성 resolver가 CUDA 13 torch를 설치하지 않도록 다음처럼 설치합니다:
+# python -m pip install --no-deps ultralytics==8.4.118 ultralytics-thop==2.1.6
