@@ -43,3 +43,18 @@
   .pet-yoga-stage { aspect-ratio:4/3; }
   .pet-skill-legend { grid-template-columns:repeat(2,1fr); }
 }
+
+/* FACE-ALIGN-V5: 레이드 시작 전 정면/거리 3초 확인 */
+.pet-face-align[hidden] { display:none !important; }
+.pet-face-align { position:absolute; inset:0; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none; background:radial-gradient(ellipse at center,transparent 0 27%,rgba(8,6,11,.18) 42%,rgba(8,6,11,.62) 100%); }
+.pet-face-oval { width:min(48%,210px); aspect-ratio:3/4; display:grid; place-items:center; border:3px solid #ffcf69; border-radius:48% 48% 46% 46%; box-shadow:0 0 0 999px rgba(5,3,8,.12),0 0 24px rgba(255,207,105,.45),inset 0 0 18px rgba(255,255,255,.12); transition:border-color .18s,box-shadow .18s; }
+.pet-face-oval.ready { border-color:#72efb1; box-shadow:0 0 0 999px rgba(5,3,8,.12),0 0 30px rgba(114,239,177,.62),inset 0 0 18px rgba(255,255,255,.12); }
+.pet-face-oval b { display:grid; place-items:center; width:54px; height:54px; color:#fff; background:rgba(25,17,32,.72); border:1px solid rgba(255,255,255,.3); border-radius:50%; font-size:25px; text-shadow:0 2px 8px #000; }
+.pet-face-align p { max-width:82%; margin:0; padding:7px 12px; color:#fff; background:rgba(20,12,28,.78); border-radius:999px; font-size:11px; font-weight:700; text-align:center; }
+.pet-yoga-modal.is-aligning .pet-boss-row { opacity:.34; }
+.pet-yoga-modal.is-aligning .pet-yoga-target-card { opacity:.28; }
+@media(max-width:560px){ .pet-face-oval { width:min(46%,170px); } .pet-face-align p { font-size:10px; } }
+
+
+.pet-face-align.show { display:flex !important; visibility:visible !important; opacity:1 !important; }
+

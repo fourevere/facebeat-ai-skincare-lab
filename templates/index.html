@@ -7,7 +7,8 @@
   <title>LUMI SKIN AI · 온디바이스 피부 분석</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/game_v3.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/game_v3.css') }}?v=align-countdown-visible6">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/final_polish.css') }}?v=hatch-visible4">
 </head>
 <body>
   <main class="app screen-home" id="app">
@@ -141,12 +142,12 @@
       </div>
       <div class="pet-home-layout">
         <div class="pet-card">
-          <div class="pet-card-stage" id="pet-game-stage-label">알 단계</div>
+          <div class="pet-card-stage" id="pet-game-stage-label">피부요정 확인 중</div>
           <div class="pet-card-sprite-wrap">
             <img class="pet-card-shadow" src="{{ url_for('static', filename='img/pet/shadow.png') }}" alt="">
-            <div class="pet-card-sprite" id="pet-game-sprite"></div>
+            <div class="pet-card-sprite pet-sprite-loading" id="pet-game-sprite" aria-label="피부요정 상태 불러오는 중"></div>
           </div>
-          <p class="pet-card-msg" id="pet-game-msg">알이 도착했어요...!</p>
+          <p class="pet-card-msg" id="pet-game-msg">상태를 불러오는 중이에요...</p>
           <p class="pet-card-egg-progress" id="pet-game-egg-progress"></p>
           <p class="pet-card-streak" id="pet-game-streak">연속 0일</p>
           <div class="pet-growth-row"><span id="pet-game-level">LV.1</span><span id="pet-game-coins">0 COIN</span><span id="pet-game-best">BEST 0</span></div>
@@ -207,9 +208,9 @@
     </section>
   </main>
 
-  <div class="pet-widget" id="pet-widget">
-    <button type="button" class="pet-bubble" id="pet-widget-bubble" aria-label="피부요정 열기">
-      <div class="pet-bubble-sprite" id="pet-widget-sprite"></div>
+  <div class="pet-widget pet-widget-loading" id="pet-widget">
+    <button type="button" class="pet-bubble" id="pet-widget-bubble" aria-label="피부요정 열기 또는 드래그해서 이동" title="클릭: 상태 보기 · 드래그: 이동">
+      <div class="pet-bubble-sprite pet-sprite-loading" id="pet-widget-sprite" aria-label="피부요정 상태 불러오는 중"></div>
       <span class="pet-widget-badge" id="pet-widget-streak">0</span>
     </button>
     <div class="pet-popover" id="pet-popover">
@@ -217,6 +218,10 @@
       <div id="pet-popover-stats"></div>
       <div class="pet-chip-row small" id="pet-popover-chips"></div>
     </div>
+  </div>
+
+  <div class="pet-cursor-companion" id="pet-cursor-companion" aria-hidden="true">
+    <div class="pet-cursor-sprite pet-sprite-loading" id="pet-cursor-sprite"></div>
   </div>
 
   <div class="pet-yoga-modal-bg" id="pet-yoga-modal-bg">
@@ -238,7 +243,10 @@
           <span class="pet-yoga-chip combo" id="pet-raid-combo">COMBO 0</span>
           <div class="pet-yoga-modal-sprite" id="pet-yoga-modal-sprite"></div>
         </div>
-        <div class="pet-yoga-target-card" id="pet-yoga-target-card">
+        <div class="pet-face-align" id="pet-face-align" hidden>
+          <div class="pet-face-oval" id="pet-face-oval"><b id="pet-face-countdown">3</b></div>
+          <p id="pet-face-hint">얼굴을 선 안에 맞추고 정면을 봐주세요</p>
+        </div>        <div class="pet-yoga-target-card" id="pet-yoga-target-card">
           <div class="pet-yoga-target" id="pet-yoga-target">모델 확인 중...</div>
           <div class="pet-yoga-prediction" id="pet-yoga-prediction">FACE BEAT 연결 대기</div>
           <div class="pet-yoga-progress-track"><i id="pet-yoga-progress"></i></div>
@@ -254,7 +262,14 @@
 
   <div class="toast" id="toast" role="status"></div>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/pet_v3.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/pet_v3.js') }}?v=align-countdown-visible6" defer></script>
   <script src="{{ url_for('static', filename='js/skinrx.js') }}" defer></script>
 </body>
 </html>
+
+
+
+
+
+
+

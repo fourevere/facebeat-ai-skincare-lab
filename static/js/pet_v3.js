@@ -2,8 +2,8 @@
 
 const SPRITES = {
   eggMove:{src:"/static/img/pet/egg/move.png",frames:4,fps:5,loop:true},
-  eggCrack:{src:"/static/img/pet/egg/crack.png",frames:4,fps:8,loop:false},
-  eggHatch:{src:"/static/img/pet/egg/hatch.png",frames:4,fps:8,loop:false},
+  eggCrack:{src:"/static/img/pet/egg/crack.png",frames:4,fps:4,loop:false},
+  eggHatch:{src:"/static/img/pet/egg/hatch.png",frames:4,fps:4,loop:false},
   idle:{src:"/static/img/pet/base/idle.png",frames:3,fps:4,loop:true},
   bite:{src:"/static/img/pet/base/bite.png",frames:3,fps:10,loop:false},
   hurt:{src:"/static/img/pet/base/hurt.png",frames:4,fps:5,loop:true},
@@ -17,6 +17,8 @@ function createSpritePlayer(el, size) {
   function play(name,{onComplete}={}) {
     const cfg=SPRITES[name]; if(!cfg||!el)return;
     if(timer)clearInterval(timer); current=name;
+    el.classList.remove("pet-sprite-loading");
+    el.removeAttribute("aria-label");
     el.style.backgroundImage=`url('${cfg.src}')`;
     el.style.backgroundSize=`${cfg.frames*size}px ${size}px`;
     el.style.backgroundRepeat="no-repeat";
@@ -37,17 +39,31 @@ const petQs=(s)=>document.querySelector(s);
 const widgetPlayer=createSpritePlayer(petQs("#pet-widget-sprite"),48);
 const gamePlayer=createSpritePlayer(petQs("#pet-game-sprite"),120);
 const modalPlayer=createSpritePlayer(petQs("#pet-yoga-modal-sprite"),28);
-let petState=null, companionMode=false, widgetIdleName="idle";
+const cursorPlayer=createSpritePlayer(petQs("#pet-cursor-sprite"),34);
+let petState=null, companionMode=false, widgetIdleName="idle", hatchInProgress=false;
 
 async function fetchPet(){
   const response=await fetch("/api/pet",{cache:"no-store"});
+  if(!response.ok)throw new Error(`피부요정 상태 오류 (${response.status})`);
   petState=await response.json(); renderPet(); return petState;
+}
+
+function showPetLoadError(error){
+  console.error("pet state load failed",error);
+  [petQs("#pet-widget-sprite"),petQs("#pet-game-sprite"),petQs("#pet-cursor-sprite")].forEach((el)=>{
+    if(!el)return;
+    el.classList.add("pet-sprite-loading","pet-sprite-error");
+    el.setAttribute("aria-label","피부요정 상태를 불러오지 못함");
+  });
+  const stage=petQs("#pet-game-stage-label"),message=petQs("#pet-game-msg");
+  if(stage)stage.textContent="연결 확인 필요";
+  if(message)message.textContent="새로고침하거나 서버 연결을 확인해 주세요.";
 }
 
 async function sendCheckin(key){
   const response=await fetch("/api/pet/checkin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key})});
   const data=await response.json(); const wasEgg=petState?.stage==="egg"; petState=data;
-  if(wasEgg&&data.just_hatched)playHatchSequence();
+  if(wasEgg&&data.stage==="pet")playHatchSequence();
   else if(data.stage==="pet"){[widgetPlayer,gamePlayer].forEach(p=>p.play("bite",{onComplete:resumeIdleAll}));renderPet();}
   else renderPet();
 }
@@ -60,14 +76,28 @@ async function saveRaidResult(result){
 }
 
 function playHatchSequence(){
-  let left=2;
-  [widgetPlayer,gamePlayer].forEach(player=>player.play("eggCrack",{onComplete:()=>player.play("eggHatch",{onComplete:()=>{left--;if(!left)renderPet();}})}));
+  if(hatchInProgress)return;
+  hatchInProgress=true;
+  const card=petQs(".pet-card");
+  card?.classList.add("pet-is-hatching");
+  petQs("#pet-game-stage-label").textContent="부화 중...";
+  petQs("#pet-game-msg").textContent="알이 흔들리고 있어요!";
+  document.querySelectorAll("[data-checkin]").forEach((button)=>{button.disabled=true;});
+  [petQs("#pet-widget-sprite"),petQs("#pet-game-sprite"),petQs("#pet-cursor-sprite")].forEach((el)=>el?.classList.remove("pet-stage-egg"));
+  const players=[widgetPlayer,gamePlayer,cursorPlayer]; let left=players.length;
+  const finish=()=>{left--;if(!left){hatchInProgress=false;card?.classList.remove("pet-is-hatching");renderPet();}};
+  players.forEach(player=>player.play("eggCrack",{onComplete:()=>player.play("eggHatch",{onComplete:finish})}));
 }
 
 function resumeIdleAll(){
-  if(!petState)return;
+  if(!petState||hatchInProgress)return;
+  if(petState.stage==="egg"){
+    widgetIdleName="eggMove";
+    widgetPlayer.play("eggMove"); gamePlayer.play("eggMove"); cursorPlayer.play("eggMove");
+    return;
+  }
   widgetIdleName=petState.avg_stat<35?"hurt":"idle";
-  widgetPlayer.play(companionMode?"scan":widgetIdleName); gamePlayer.play(widgetIdleName);
+  widgetPlayer.play(companionMode?"scan":widgetIdleName); gamePlayer.play(widgetIdleName); cursorPlayer.play(widgetIdleName);
 }
 
 const STAT_META=[["hydration","💧","수분"],["oilBalance","☀️","유분밸런스"],["calm","🌿","진정"],["glow","✨","광채"]];
@@ -85,8 +115,11 @@ function renderChips(selector){
 }
 
 function renderPet(){
-  if(!petState)return;
-  if(petState.stage==="egg"){if(widgetPlayer.current!=="eggMove")widgetPlayer.play("eggMove");if(gamePlayer.current!=="eggMove")gamePlayer.play("eggMove");}
+  if(!petState||hatchInProgress)return;
+  const isEgg=petState.stage==="egg";
+  [petQs("#pet-widget-sprite"),petQs("#pet-game-sprite"),petQs("#pet-cursor-sprite")].forEach((el)=>el?.classList.toggle("pet-stage-egg",isEgg));
+  petQs("#pet-widget")?.classList.remove("pet-widget-loading");
+  if(isEgg){if(widgetPlayer.current!=="eggMove")widgetPlayer.play("eggMove");if(gamePlayer.current!=="eggMove")gamePlayer.play("eggMove");if(cursorPlayer.current!=="eggMove")cursorPlayer.play("eggMove");}
   else resumeIdleAll();
   petQs("#pet-widget-streak").textContent=petState.streak;
   renderStatsInto("#pet-popover-stats",petState.stats); renderChips("#pet-popover-chips");
@@ -105,11 +138,86 @@ function renderPet(){
   else{card.classList.remove("locked");btn.disabled=false;btn.textContent=petState.today.yoga?"연습 레이드 다시 도전":"FACE BEAT 레이드 시작";desc.textContent="학습한 4가지 표정으로 30초 동안 보스를 공격하세요. 첫 완료 보상과 반복 플레이 점수를 얻어요.";}
 }
 
-const bubble=petQs("#pet-widget-bubble"),popover=petQs("#pet-popover");
-bubble?.addEventListener("click",()=>popover.classList.toggle("show"));
-document.addEventListener("click",e=>{if(popover?.classList.contains("show")&&!popover.contains(e.target)&&!bubble.contains(e.target))popover.classList.remove("show");});
-document.addEventListener("app:screenchange",e=>{companionMode=e.detail?.screen==="analyzing";petQs("#pet-widget")?.classList.toggle("companion",companionMode);resumeIdleAll();});
+const bubble=petQs("#pet-widget-bubble"),popover=petQs("#pet-popover"),petWidget=petQs("#pet-widget");
+const cursorCompanion=petQs("#pet-cursor-companion");
+let suppressWidgetClick=false;
 
+bubble?.addEventListener("click",(event)=>{
+  if(suppressWidgetClick){event.preventDefault();suppressWidgetClick=false;return;}
+  popover.classList.toggle("show");
+});
+document.addEventListener("click",e=>{if(popover?.classList.contains("show")&&!popover.contains(e.target)&&!bubble.contains(e.target))popover.classList.remove("show");});
+document.addEventListener("app:screenchange",e=>{companionMode=e.detail?.screen==="analyzing";petWidget?.classList.toggle("companion",companionMode);resumeIdleAll();});
+
+/* ---------- 캐릭터 마우스 커서: 위젯과 별개로 포인터 바로 아래 표시 ---------- */
+function moveCharacterCursor(event){
+  if(event.pointerType!=="mouse"||!matchMedia("(pointer: fine)").matches)return;
+  if(!petState||document.hidden||petWidget?.classList.contains("is-dragging")){
+    cursorCompanion?.classList.remove("is-visible");return;
+  }
+  cursorCompanion?.classList.add("is-visible");
+  cursorCompanion.style.transform=`translate3d(${event.clientX+8}px,${event.clientY+14}px,0)`;
+}
+function hideCharacterCursor(){cursorCompanion?.classList.remove("is-visible");}
+document.addEventListener("pointermove",moveCharacterCursor,{passive:true});
+document.addEventListener("mouseleave",hideCharacterCursor);
+window.addEventListener("blur",hideCharacterCursor);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hideCharacterCursor();});
+
+/* ---------- 우하단 펫 위젯 드래그: 위치는 브라우저에 저장 ---------- */
+const PET_POSITION_KEY="lumi-pet-widget-position-v1";
+let widgetDrag=null;
+
+function clampWidgetPosition(left,top){
+  const width=petWidget?.offsetWidth||70,height=petWidget?.offsetHeight||70,pad=6;
+  return {left:Math.max(pad,Math.min(window.innerWidth-width-pad,left)),top:Math.max(pad,Math.min(window.innerHeight-height-pad,top))};
+}
+function placePetWidget(left,top,persist=false){
+  if(!petWidget)return;
+  const point=clampWidgetPosition(left,top);
+  petWidget.style.left=`${point.left}px`;petWidget.style.top=`${point.top}px`;
+  petWidget.style.right="auto";petWidget.style.bottom="auto";
+  popover?.classList.toggle("open-below",point.top<300);
+  popover?.classList.toggle("align-left",point.left<220);
+  if(persist){
+    try{localStorage.setItem(PET_POSITION_KEY,JSON.stringify(point));}catch(_){}
+  }
+}
+function restorePetWidgetPosition(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(PET_POSITION_KEY)||"null");
+    if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top))placePetWidget(saved.left,saved.top);
+  }catch(_){
+    try{localStorage.removeItem(PET_POSITION_KEY);}catch(__){}
+  }
+}
+
+bubble?.addEventListener("pointerdown",(event)=>{
+  if(event.button!==0)return;
+  const rect=petWidget.getBoundingClientRect();
+  widgetDrag={pointerId:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,startX:event.clientX,startY:event.clientY,moved:false};
+  bubble.setPointerCapture?.(event.pointerId);popover?.classList.remove("show");
+});
+bubble?.addEventListener("pointermove",(event)=>{
+  if(!widgetDrag||widgetDrag.pointerId!==event.pointerId)return;
+  const distance=Math.hypot(event.clientX-widgetDrag.startX,event.clientY-widgetDrag.startY);
+  if(distance>4){widgetDrag.moved=true;petWidget.classList.add("is-dragging");hideCharacterCursor();}
+  if(widgetDrag.moved){event.preventDefault();placePetWidget(event.clientX-widgetDrag.offsetX,event.clientY-widgetDrag.offsetY);}
+});
+function finishWidgetDrag(event){
+  if(!widgetDrag||widgetDrag.pointerId!==event.pointerId)return;
+  if(widgetDrag.moved){
+    const rect=petWidget.getBoundingClientRect();placePetWidget(rect.left,rect.top,true);suppressWidgetClick=true;
+  }
+  petWidget.classList.remove("is-dragging");
+  bubble.releasePointerCapture?.(event.pointerId);widgetDrag=null;
+}
+bubble?.addEventListener("pointerup",finishWidgetDrag);
+bubble?.addEventListener("pointercancel",finishWidgetDrag);
+window.addEventListener("resize",()=>{
+  if(petWidget?.style.left){const rect=petWidget.getBoundingClientRect();placePetWidget(rect.left,rect.top,true);}
+},{passive:true});
+restorePetWidgetPosition();
 /* ---------- FACE BEAT RAID ---------- */
 const FACE_CLASSES={
   brow_raise:{label:"🤨 눈썹 올리기",short:"눈썹",damage:13,skill:"리프트 빔"},
@@ -118,16 +226,87 @@ const FACE_CLASSES={
   big_o:{label:"😮 입 크게 BIG O",short:"BIG O",damage:15,skill:"오로라 웨이브"},
 };
 const FACE_KEYS=Object.keys(FACE_CLASSES), RAID_MS=30000, HOLD_MS=430, BOSS_MAX_HP=100;
+const ALIGN_MS=3000, ALIGN_GRACE_MS=450, SCORE_HISTORY_SIZE=4;
+const FACE_SCORE_FLOOR={brow_raise:.42,cheek_lift:.42,lip_pucker:.40,big_o:.28};
 let raid=null, raidTimer=null, inferTimer=null, cameraStream=null, serverStreamEl=null;
 const captureCanvas=document.createElement("canvas");
 
 function nextTarget(previous=null){const choices=FACE_KEYS.filter(k=>k!==previous);return choices[Math.floor(Math.random()*choices.length)];}
-function setTarget(key){raid.target=key;raid.holdSince=null;petQs("#pet-yoga-target").textContent=FACE_CLASSES[key].label;petQs("#pet-yoga-progress").style.width="0%";}
+function setTarget(key){raid.target=key;raid.holdSince=null;raid.scoreHistory=[];petQs("#pet-yoga-target").textContent=FACE_CLASSES[key].label;petQs("#pet-yoga-progress").style.width="0%";}
 function updateRaidHud(){
   petQs("#pet-raid-score").textContent=raid.score;
   petQs("#pet-raid-combo").textContent=`COMBO ${raid.combo}`;
   petQs("#pet-boss-hp").style.width=`${Math.max(0,raid.hp)}%`;
   petQs("#pet-boss-hp-label").textContent=`${Math.max(0,raid.hp)} / ${BOSS_MAX_HP}`;
+}
+const raidDelay=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+function predictionScore(prediction,key){return Number(prediction?.scores?.[key]||0);}
+function alignmentProblem(prediction){
+  const alignment=prediction?.alignment||{};
+  if(alignment.landmark_available===false)return "MediaPipe가 얼굴을 찾는 중이에요";
+  if(alignment.face_detected===false)return "얼굴을 타원 안으로 옮겨주세요";
+  if(alignment.light_ok===false)return "조명이 너무 어둡거나 밝아요";
+  if(alignment.sharp_ok===false)return "카메라를 고정하고 얼굴에 초점을 맞춰주세요";
+  if(alignment.centered===false)return "얼굴을 화면 중앙에 맞춰주세요";
+  if(alignment.distance_ok===false)return "얼굴 크기를 타원에 맞춰 거리를 조절하세요";
+  if(alignment.angle_ok===false)return "고개를 기울이지 말고 정면을 봐주세요";
+  if(alignment.yaw_ok===false)return "고개를 좌우로 돌리지 말고 정면을 봐주세요";
+  if(alignment.pitch_ok===false)return "턱을 들거나 숙이지 말고 정면을 봐주세요";
+  if(alignment.ready===false)return "얼굴 각도와 위치를 맞춰주세요";
+  const neutral=predictionScore(prediction,"neutral");
+  const gamePeak=Math.max(...FACE_KEYS.map(key=>predictionScore(prediction,key)));
+  const forward=prediction.label==="neutral"||neutral>=.25||(prediction.label==="other"&&gamePeak<.40);
+  return forward?null:"입을 다물고 편안한 정면 표정을 유지해주세요";
+}function averagedRaidScores(prediction){
+  const scores=Object.fromEntries(FACE_KEYS.map(key=>[key,predictionScore(prediction,key)]));
+  raid.scoreHistory.push(scores);if(raid.scoreHistory.length>SCORE_HISTORY_SIZE)raid.scoreHistory.shift();
+  return Object.fromEntries(FACE_KEYS.map(key=>[key,raid.scoreHistory.reduce((sum,item)=>sum+item[key],0)/raid.scoreHistory.length]));
+}
+function targetRecognized(prediction){
+  const averaged=averagedRaidScores(prediction),target=raid.target;
+  const baseline=Number(raid.baselineScores?.[target]||0);
+  const targetScore=averaged[target],gamePeak=Math.max(...FACE_KEYS.map(key=>averaged[key]));
+  if(target==="big_o"){
+    const mouth=Number(prediction?.alignment?.mouth_open_ratio||0);
+    const neutralMouth=Number(raid.baselineMouth||.04);
+    const mouthThreshold=Math.max(.20,neutralMouth+.12,neutralMouth*2.0);
+    const modelThreshold=Math.max(.14,baseline+.03);
+    const mouthReady=mouth>=mouthThreshold;
+    const modelReady=targetScore>=modelThreshold||prediction.label==="big_o";
+    return {matched:mouthReady&&modelReady,score:targetScore,threshold:modelThreshold,mouth,mouthThreshold};
+  }
+  const threshold=Math.max(FACE_SCORE_FLOOR[target],baseline+.12);
+  return {matched:targetScore>=threshold&&targetScore>=gamePeak-.07,score:targetScore,threshold};
+}async function alignFaceBeforeRaid(){
+  const currentRaid=raid,guide=petQs("#pet-face-align"),oval=petQs("#pet-face-oval"),countdown=petQs("#pet-face-countdown"),hintEl=petQs("#pet-face-hint");
+  currentRaid.phase="aligning";currentRaid.baselineScores={};currentRaid.baselineMouth=0;currentRaid.baselineCount=0;
+  const sums={};let mouthSum=0;Object.keys(FACE_CLASSES).concat(["neutral","other"]).forEach(key=>{sums[key]=0;});
+  guide.hidden=false;guide.classList.add("show");guide.style.display="flex";petQs(".pet-yoga-modal")?.classList.add("is-aligning");petQs("#pet-yoga-step").textContent="ALIGN · 3초 정면 유지";petQs("#pet-raid-timer").textContent="3.0";
+  let stableSince=null,missSince=null;
+  while(raid===currentRaid&&currentRaid.phase==="aligning"){
+    const prediction=await predictExpression();if(!prediction){await raidDelay(100);continue;}
+    const problem=alignmentProblem(prediction),now=performance.now();
+    if(problem===null){
+      if(stableSince===null)stableSince=now;
+      missSince=null;oval.classList.add("ready");currentRaid.baselineCount++;
+      Object.keys(sums).forEach(key=>{sums[key]+=predictionScore(prediction,key);});mouthSum+=Number(prediction?.alignment?.mouth_open_ratio||0);
+      const held=now-stableSince,remaining=Math.max(0,ALIGN_MS-held);
+      countdown.textContent=remaining>0?String(Math.max(1,Math.ceil(remaining/1000))):"GO";
+      petQs("#pet-raid-timer").textContent=(remaining/1000).toFixed(1);
+      hintEl.textContent=remaining>0?`정면 유지 ${Math.ceil(remaining/100)/10}초`:"정렬 완료!";
+      petQs("#pet-yoga-progress").style.width=`${Math.min(100,held/ALIGN_MS*100)}%`;
+      if(held>=ALIGN_MS){
+        Object.keys(sums).forEach(key=>{currentRaid.baselineScores[key]=sums[key]/Math.max(1,currentRaid.baselineCount);});currentRaid.baselineMouth=mouthSum/Math.max(1,currentRaid.baselineCount);
+        currentRaid.phase="ready";guide.classList.remove("show");guide.style.display="";guide.hidden=true;oval.classList.remove("ready");petQs(".pet-yoga-modal")?.classList.remove("is-aligning");petQs("#pet-yoga-progress").style.width="0%";return true;
+      }
+    }else{
+      oval.classList.remove("ready");hintEl.textContent=problem;countdown.textContent="3";petQs("#pet-raid-timer").textContent="3.0";
+      if(missSince===null)missSince=now;
+      if(now-missSince>ALIGN_GRACE_MS){stableSince=null;currentRaid.baselineCount=0;mouthSum=0;Object.keys(sums).forEach(key=>{sums[key]=0;});petQs("#pet-yoga-progress").style.width="0%";}
+    }
+    await raidDelay(120);
+  }
+  return false;
 }
 
 async function checkModel(){
@@ -188,14 +367,16 @@ async function inferenceTick(){
   try{
     const prediction=await predictExpression();if(!raid?.running||!prediction)return;
     const shown=FACE_CLASSES[prediction.label]?.short||({neutral:"중립",other:"기타"}[prediction.label]||prediction.label);
-    petQs("#pet-yoga-prediction").textContent=`인식: ${shown} · ${Math.round(prediction.confidence*100)}% · ${prediction.inference_ms}ms`;
-    const now=performance.now();
-    if(prediction.accepted&&prediction.game_label===raid.target){
+    const recognition=targetRecognized(prediction),targetName=FACE_CLASSES[raid.target].short;
+    const mouthText=raid.target==="big_o"?` · 입 ${Math.round((recognition.mouth||0)*100)}%`:"";
+    petQs("#pet-yoga-prediction").textContent=`인식: ${shown} · ${targetName} ${Math.round(recognition.score*100)}%${mouthText} · ${prediction.inference_ms}ms`;
+    const now=performance.now(),requiredHold=raid.target==="big_o"?340:HOLD_MS;
+    if(recognition.matched){
       if(raid.holdSince===null)raid.holdSince=now;
-      const held=now-raid.holdSince;petQs("#pet-yoga-progress").style.width=`${Math.min(100,held/HOLD_MS*100)}%`;
-      if(held>=HOLD_MS)attack();
+      const held=now-raid.holdSince;petQs("#pet-yoga-progress").style.width=`${Math.min(100,held/requiredHold*100)}%`;
+      if(held>=requiredHold)attack();
     }else{
-      if(prediction.accepted&&prediction.game_label!==raid.target)raid.combo=0;
+      if(FACE_KEYS.includes(prediction.label)&&prediction.label!==raid.target&&prediction.confidence>=.55)raid.combo=0;
       raid.holdSince=null;petQs("#pet-yoga-progress").style.width="0%";updateRaidHud();
     }
   }catch(error){
@@ -222,24 +403,42 @@ async function finishRaid(victory){
 }
 
 function resetRaidUI(){
+  petQs("#pet-face-align").classList.remove("show");petQs("#pet-face-align").style.display="";petQs("#pet-face-align").hidden=true;petQs("#pet-face-oval")?.classList.remove("ready");petQs(".pet-yoga-modal")?.classList.remove("is-aligning");
   petQs("#pet-yoga-target-card").style.display="block";petQs("#pet-boss-icon").textContent="👾";petQs("#pet-yoga-prediction").classList.remove("pet-model-error");
-  petQs("#pet-yoga-body").innerHTML='<p class="pet-yoga-note">학습한 FACE BEAT 표정을 따라 하면 피부요정이 공격해요. 30초 안에 보스를 쓰러뜨려 보세요.</p><div class="pet-skill-legend"><span>🤨 눈썹</span><span>😄 볼</span><span>😗 입술</span><span>😮 BIG O</span></div>';
+  petQs("#pet-yoga-body").innerHTML='<p class="pet-yoga-note">먼저 얼굴을 정면으로 3초 맞춘 뒤 레이드가 시작돼요. BIG O는 입을 세로로 크게 벌려 잠깐 유지하세요.</p><div class="pet-skill-legend"><span>🤨 눈썹</span><span>😄 볼</span><span>😗 입술</span><span>😮 BIG O</span></div>';
 }
 
 async function beginRaid(){
   clearTimeout(inferTimer);cancelAnimationFrame(raidTimer);stopRaidCamera();resetRaidUI();
-  raid={running:false,hp:BOSS_MAX_HP,score:0,combo:0,bestCombo:0,actions:0,target:null,holdSince:null,cameraMode:"server",startedAt:0};updateRaidHud();
-  petQs("#pet-raid-timer").textContent="30.0";petQs("#pet-yoga-target").textContent="FACE BEAT 모델 확인 중...";petQs("#pet-yoga-prediction").textContent="잠시만 기다려 주세요";modalPlayer.play("scan");
+  raid={running:false,phase:"setup",hp:BOSS_MAX_HP,score:0,combo:0,bestCombo:0,actions:0,target:null,holdSince:null,cameraMode:"server",startedAt:0,baselineScores:{},baselineMouth:0,scoreHistory:[]};updateRaidHud();
+  petQs("#pet-face-align").hidden=false;petQs("#pet-face-align").classList.add("show");petQs("#pet-face-align").style.display="flex";petQs("#pet-face-countdown").textContent="3";petQs("#pet-face-hint").textContent="카메라 준비 중 · 얼굴을 타원 안에 맞춰주세요";petQs("#pet-raid-timer").textContent="3.0";petQs("#pet-yoga-target").textContent="얼굴 정렬 준비 중...";petQs("#pet-yoga-prediction").textContent="카메라를 확인하고 있어요";modalPlayer.play("scan");
   try{
-    await checkModel();await startRaidCamera();setTarget(nextTarget());petQs("#pet-yoga-prediction").textContent="모델 첫 추론 준비 중...";await predictExpression();raid.running=true;raid.startedAt=performance.now();petQs("#pet-yoga-step").textContent="MODEL · LIVE";clockTick();inferenceTick();
-  }catch(error){petQs("#pet-yoga-target").textContent="레이드를 시작할 수 없어요";petQs("#pet-yoga-prediction").textContent=error.message;petQs("#pet-yoga-prediction").classList.add("pet-model-error");}
+    await checkModel();await startRaidCamera();const aligned=await alignFaceBeforeRaid();if(!aligned||raid?.phase!=="ready")return;
+    setTarget(nextTarget());petQs("#pet-yoga-prediction").textContent="정렬 완료 · 레이드 시작!";raid.running=true;raid.phase="playing";raid.startedAt=performance.now();petQs("#pet-raid-timer").textContent="30.0";petQs("#pet-yoga-step").textContent="MODEL · LIVE";clockTick();inferenceTick();
+  }catch(error){petQs("#pet-face-align").classList.remove("show");petQs("#pet-face-align").style.display="";petQs("#pet-face-align").hidden=true;petQs(".pet-yoga-modal")?.classList.remove("is-aligning");petQs("#pet-yoga-target").textContent="레이드를 시작할 수 없어요";petQs("#pet-yoga-prediction").textContent=error.message;petQs("#pet-yoga-prediction").classList.add("pet-model-error");}
 }
 
 function closeYogaModal(){
-  if(raid)raid.running=false;clearTimeout(inferTimer);cancelAnimationFrame(raidTimer);stopRaidCamera();petQs("#pet-yoga-modal-bg").classList.remove("show");resetRaidUI();
+  if(raid){raid.running=false;raid.phase="closed";}clearTimeout(inferTimer);cancelAnimationFrame(raidTimer);stopRaidCamera();petQs("#pet-yoga-modal-bg").classList.remove("show");resetRaidUI();
 }
 function openYogaModal(){if(!petState||petState.stage==="egg")return;petQs("#pet-yoga-modal-bg").classList.add("show");beginRaid();}
 
 petQs("#pet-yoga-cancel-btn")?.addEventListener("click",closeYogaModal);
 document.querySelectorAll("[data-open-yoga]").forEach(btn=>btn.addEventListener("click",openYogaModal));
-fetchPet().catch(error=>console.error("pet state load failed",error));
+fetchPet().catch(showPetLoadError);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

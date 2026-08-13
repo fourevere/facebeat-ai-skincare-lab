@@ -43,7 +43,7 @@ class LumiAppTest(unittest.TestCase):
         self.assertEqual(status.status_code, 200)
         self.assertEqual(
             set(status.json["classes"]),
-            {"brow_raise", "cheek_lift", "lip_pucker", "big_o"},
+            {"neutral", "lip_pucker", "big_o", "brow_raise", "cheek_lift", "other"},
         )
 
     def test_html_ids_and_assets(self) -> None:

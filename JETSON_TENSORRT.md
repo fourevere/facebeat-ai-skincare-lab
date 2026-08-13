@@ -41,19 +41,6 @@ python3 -c "import torch; print(torch.__version__, torch.version.cuda, torch.cud
 
 시스템 Python만 `True`라면 기존 `.venv`를 다른 이름으로 보관한 뒤
 `python3 -m venv --system-site-packages .venv`로 다시 만드는 방식이 안전합니다.
-### `torch 2.13.0+cu130`이 설치된 경우
-
-Jetson 시스템 Python은 CUDA가 정상인데 `pip install -r requirements.txt` 후
-가상환경만 CUDA 13 PyTorch로 바뀌었다면 다음 복구 스크립트를 사용하세요.
-
-```bash
-chmod +x recover_jetson_venv.sh
-./recover_jetson_venv.sh
-```
-
-기존 `.venv`는 `.venv_cu13_bad_날짜시간`으로 보관되며 삭제하지 않습니다. 새 환경은
-시스템의 Jetson CUDA PyTorch/torchvision/OpenCV/TensorRT를 상속합니다. Ultralytics는
-`--no-deps`로 설치하므로 PyPI CUDA 13 PyTorch가 다시 들어오지 않습니다.
 
 ## 3. Jetson에서 FP16 engine 생성
 

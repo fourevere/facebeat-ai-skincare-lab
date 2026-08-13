@@ -94,12 +94,8 @@ class JetsonCamera:
             return True, frame
 
     def snapshot(self) -> Any | None:
-        frame = None
-        for _ in range(3):
-            ok, current = self.read()
-            if ok:
-                frame = current
-        return frame
+        ok, frame = self.read()
+        return frame if ok else None
 
     def status(self) -> dict[str, Any]:
         ok, frame = self.read()
@@ -134,7 +130,7 @@ def mjpeg_stream():
             continue
         if cv2 is None:
             return
-        encoded_ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        encoded_ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 65])
         if not encoded_ok:
             continue
         yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + encoded.tobytes() + b"\r\n"

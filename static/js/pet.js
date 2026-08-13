@@ -102,6 +102,7 @@ async function sendYogaComplete() {
 }
 
 function playHatchSequence() {
+  [widgetSpriteEl, gameSpriteEl].forEach((el) => el && el.classList.remove("pet-stage-egg"));
   const players = [widgetPlayer, gamePlayer].filter(Boolean);
   let remaining = players.length;
   players.forEach((player) => {
@@ -120,6 +121,12 @@ function playHatchSequence() {
 
 function resumeIdleAll() {
   if (!petState) return;
+  if (petState.stage === "egg") {
+    widgetIdleName = "eggMove";
+    widgetPlayer && widgetPlayer.play("eggMove");
+    gamePlayer && gamePlayer.play("eggMove");
+    return;
+  }
   widgetIdleName = petState.avg_stat < 35 ? "hurt" : "idle";
   const target = companionMode ? "scan" : widgetIdleName;
   widgetPlayer && widgetPlayer.play(target);
@@ -128,8 +135,10 @@ function resumeIdleAll() {
 
 function renderPet() {
   if (!petState) return;
+  const isEgg = petState.stage === "egg";
+  [widgetSpriteEl, gameSpriteEl].forEach((el) => el && el.classList.toggle("pet-stage-egg", isEgg));
 
-  if (petState.stage === "egg") {
+  if (isEgg) {
     if (widgetPlayer && widgetPlayer.current !== "eggMove") widgetPlayer.play("eggMove");
     if (gamePlayer && gamePlayer.current !== "eggMove") gamePlayer.play("eggMove");
   } else {
@@ -415,3 +424,5 @@ document.querySelectorAll("[data-open-yoga]").forEach((btn) => btn.addEventListe
 
 /* ---------- 초기화 ---------- */
 fetchPet();
+
+

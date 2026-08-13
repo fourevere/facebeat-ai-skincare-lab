@@ -1,161 +1,734 @@
-"""FACE BEAT 표정 분류 모델 어댑터.
+"""FACE BEAT TensorRT 직접 추론 모듈.
 
-Ultralytics 분류용 PT/TensorRT engine을 지연 로드하고, OpenCV 프레임에서
-가장 큰 얼굴을 찾아 학습 모델에 전달합니다. 모델을 불러오지 못해도 앱의
-피부 분석·다마고치 기능은 계속 사용할 수 있도록 상태를 API로 노출합니다.
+PyTorch / torchvision / ultralytics를 사용하지 않습니다.
+TensorRT + PyCUDA + OpenCV만 사용합니다.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
-try:
-    import cv2
-except ImportError:  # pragma: no cover - UI 전용 PC 실행 허용
-    cv2 = None
+import cv2
+import numpy as np
 
 
 BASE_DIR = Path(__file__).resolve().parent
-DEFAULT_MODEL_PATH = BASE_DIR / "models" / "facebeat_yolo26s_best.pt"
-GAME_LABELS = ("brow_raise", "cheek_lift", "lip_pucker", "big_o")
+
+DEFAULT_MODEL_PATH = (
+    BASE_DIR / "models" / "facebeat_yolo26s_best.engine"
+)
+
+DEFAULT_LABEL_PATH = (
+    BASE_DIR / "models" / "labels.json"
+)
+
+GAME_LABELS = (
+    "brow_raise",
+    "cheek_lift",
+    "lip_pucker",
+    "big_o",
+)
+
+
+class TensorRTEngine:
+    def __init__(self, engine_path: Path):
+        import tensorrt as trt
+        import pycuda.driver as cuda
+
+        # 중요:
+        # pycuda.autoinit 사용 금지.
+        # Flask의 요청 thread와 CUDA context 충돌을 막기 위해
+        # primary context를 직접 관리한다.
+        cuda.init()
+
+        self.trt = trt
+        self.cuda = cuda
+
+        self.cuda_context = cuda.Device(0).retain_primary_context()
+        self._infer_lock = threading.Lock()
+
+        self.logger = trt.Logger(trt.Logger.WARNING)
+
+        # TensorRT engine/context/stream 생성 시에만 CUDA context push
+        self.cuda_context.push()
+
+        try:
+            with open(engine_path, "rb") as f:
+                runtime = trt.Runtime(self.logger)
+                self.engine = runtime.deserialize_cuda_engine(f.read())
+
+            if self.engine is None:
+                raise RuntimeError(
+                    f"TensorRT engine 로드 실패: {engine_path}"
+                )
+
+            self.context = self.engine.create_execution_context()
+
+            if self.context is None:
+                raise RuntimeError(
+                    "TensorRT execution context 생성 실패"
+                )
+
+            self.stream = cuda.Stream()
+
+            self.input_name = None
+            self.output_names = []
+
+            for i in range(self.engine.num_io_tensors):
+                name = self.engine.get_tensor_name(i)
+                mode = self.engine.get_tensor_mode(name)
+
+                if mode == trt.TensorIOMode.INPUT:
+                    self.input_name = name
+                else:
+                    self.output_names.append(name)
+
+            if self.input_name is None:
+                raise RuntimeError(
+                    "TensorRT 입력 tensor를 찾지 못했습니다."
+                )
+
+            if not self.output_names:
+                raise RuntimeError(
+                    "TensorRT 출력 tensor를 찾지 못했습니다."
+                )
+
+        finally:
+            # 반드시 현재 thread의 CUDA context 제거
+            cuda.Context.pop()
+
+        print("[TensorRT] engine loaded")
+        print("[TensorRT] input :", self.input_name)
+        print("[TensorRT] output:", self.output_names)
+
+    def infer(self, input_array: np.ndarray) -> list[np.ndarray]:
+        input_array = np.ascontiguousarray(input_array)
+
+        # TensorRT execution context는 동시에 여러 Flask thread가
+        # 사용하지 않도록 lock
+        with self._infer_lock:
+
+            self.cuda_context.push()
+
+            d_input = None
+            device_outputs = []
+
+            try:
+                input_shape = tuple(input_array.shape)
+
+                engine_shape = tuple(
+                    self.engine.get_tensor_shape(
+                        self.input_name
+                    )
+                )
+
+                # Dynamic shape 대응
+                if any(x < 0 for x in engine_shape):
+                    ok = self.context.set_input_shape(
+                        self.input_name,
+                        input_shape,
+                    )
+
+                    if not ok:
+                        raise RuntimeError(
+                            f"TensorRT input shape 설정 실패: "
+                            f"{self.input_name}={input_shape}"
+                        )
+
+                input_dtype = self.trt.nptype(
+                    self.engine.get_tensor_dtype(
+                        self.input_name
+                    )
+                )
+
+                input_array = input_array.astype(
+                    input_dtype,
+                    copy=False,
+                )
+
+                # Input GPU memory
+                d_input = self.cuda.mem_alloc(
+                    input_array.nbytes
+                )
+
+                self.context.set_tensor_address(
+                    self.input_name,
+                    int(d_input),
+                )
+
+                self.cuda.memcpy_htod_async(
+                    d_input,
+                    input_array,
+                    self.stream,
+                )
+
+                outputs = []
+
+                # Output GPU memory
+                for name in self.output_names:
+
+                    shape = tuple(
+                        self.context.get_tensor_shape(
+                            name
+                        )
+                    )
+
+                    if any(x < 0 for x in shape):
+                        raise RuntimeError(
+                            f"TensorRT output shape 미확정: "
+                            f"{name}={shape}"
+                        )
+
+                    dtype = self.trt.nptype(
+                        self.engine.get_tensor_dtype(
+                            name
+                        )
+                    )
+
+                    host_output = np.empty(
+                        shape,
+                        dtype=dtype,
+                    )
+
+                    device_output = (
+                        self.cuda.mem_alloc(
+                            host_output.nbytes
+                        )
+                    )
+
+                    self.context.set_tensor_address(
+                        name,
+                        int(device_output),
+                    )
+
+                    outputs.append(host_output)
+                    device_outputs.append(
+                        device_output
+                    )
+
+                success = (
+                    self.context.execute_async_v3(
+                        stream_handle=
+                        self.stream.handle
+                    )
+                )
+
+                if not success:
+                    raise RuntimeError(
+                        "TensorRT inference 실행 실패"
+                    )
+
+                for host, device in zip(
+                    outputs,
+                    device_outputs,
+                ):
+                    self.cuda.memcpy_dtoh_async(
+                        host,
+                        device,
+                        self.stream,
+                    )
+
+                self.stream.synchronize()
+
+                return outputs
+
+            finally:
+                # GPU allocation을 context가 살아있는 동안 먼저 해제
+                for device in device_outputs:
+                    try:
+                        device.free()
+                    except Exception:
+                        pass
+
+                if d_input is not None:
+                    try:
+                        d_input.free()
+                    except Exception:
+                        pass
+
+                # ★ 핵심
+                # Flask request thread가 끝나기 전에
+                # context stack에서 반드시 pop
+                self.cuda.Context.pop()
 
 
 class FaceExpressionModel:
     def __init__(self) -> None:
-        configured = os.getenv("FACE_MODEL_PATH", str(DEFAULT_MODEL_PATH))
+        configured = os.getenv(
+            "FACE_MODEL_PATH",
+            str(DEFAULT_MODEL_PATH),
+        )
+
         path = Path(configured).expanduser()
-        self.model_path = path if path.is_absolute() else (BASE_DIR / path).resolve()
-        self.configured_device = os.getenv("FACE_MODEL_DEVICE", "auto").strip().lower()
-        self.image_size = int(os.getenv("FACE_MODEL_IMGSZ", "224"))
-        self.confidence_threshold = float(os.getenv("FACE_MODEL_CONFIDENCE", "0.62"))
-        self._model: Any | None = None
-        self._load_error: str | None = None
-        self._lock = threading.Lock()
-        self._cascade: Any | None = None
-        self.device = self._resolve_device(self.configured_device)
 
-    def _resolve_device(self, requested: str) -> str:
-        """CUDA를 쓸 수 없으면 PT/ONNX 모델은 CPU로 안전하게 폴백합니다."""
-        candidate = "0" if requested in {"", "auto"} else requested
-        if candidate == "cpu":
-            return "cpu"
-        try:
-            import torch
+        self.model_path = (
+            path
+            if path.is_absolute()
+            else (BASE_DIR / path).resolve()
+        )
 
-            if torch.cuda.is_available():
-                return candidate
-            self._load_error = "CUDA를 사용할 수 없어 CPU로 자동 전환했습니다."
-        except Exception as exception:
-            self._load_error = f"PyTorch CUDA 확인 실패, CPU 사용: {exception}"
-
-        if self.model_path.suffix.lower() == ".engine":
-            raise RuntimeError(
-                "TensorRT .engine 모델은 CUDA가 필요하지만 현재 PyTorch에서 CUDA를 "
-                "사용할 수 없습니다. Jetson용 CUDA PyTorch를 설치하거나 PT 모델과 "
-                "FACE_MODEL_DEVICE=cpu를 사용하세요."
+        self.image_size = int(
+            os.getenv(
+                "FACE_MODEL_IMGSZ",
+                "224",
             )
-        return "cpu"
+        )
 
-    def _load(self) -> Any:
+        self.confidence_threshold = float(
+            os.getenv(
+                "FACE_MODEL_CONFIDENCE",
+                "0.62",
+            )
+        )
+
+        self._model = None
+        self._load_error = None
+        self._lock = threading.Lock()
+        self._cascade = None
+        self._face_mesh = None
+        self._face_mesh_error = None
+        self._landmark_lock = threading.Lock()
+
+        self.device = "TensorRT / CUDA"
+
+        self.labels = self._load_labels()
+
+    def _load_labels(self):
+        try:
+            with open(
+                DEFAULT_LABEL_PATH,
+                "r",
+                encoding="utf-8",
+            ) as f:
+                labels = json.load(f)
+
+            print("[FACE BEAT] labels:", labels)
+            return labels
+
+        except Exception:
+            return [
+                "neutral",
+                "lip_pucker",
+                "big_o",
+                "brow_raise",
+                "cheek_lift",
+                "other",
+            ]
+
+    def _load(self):
         if self._model is not None:
             return self._model
+
         with self._lock:
             if self._model is not None:
                 return self._model
+
             if not self.model_path.exists():
-                raise FileNotFoundError(f"표정 모델이 없습니다: {self.model_path}")
+                raise FileNotFoundError(
+                    f"TensorRT engine이 없습니다: {self.model_path}"
+                )
+
+            if self.model_path.suffix.lower() != ".engine":
+                raise RuntimeError(
+                    "FACE_MODEL_PATH는 .engine 파일이어야 합니다."
+                )
+
             try:
-                from ultralytics import YOLO
+                self._model = TensorRTEngine(
+                    self.model_path
+                )
 
-                self._model = YOLO(str(self.model_path), task="classify")
                 self._load_error = None
+
                 return self._model
+
+            except Exception as e:
+                self._load_error = str(e)
+                raise
+
+    def _get_face_mesh(self):
+        """MediaPipe Face Mesh를 한 번 생성해 모든 요청에서 재사용합니다."""
+        if self._face_mesh is False:
+            return None
+        if self._face_mesh is None:
+            try:
+                import mediapipe as mp
+
+                self._face_mesh = mp.solutions.face_mesh.FaceMesh(
+                    static_image_mode=False,
+                    max_num_faces=1,
+                    refine_landmarks=True,
+                    min_detection_confidence=0.55,
+                    min_tracking_confidence=0.55,
+                )
+                self._face_mesh_error = None
+                print("[FACE BEAT] MediaPipe Face Mesh ready")
             except Exception as exception:
-                self._load_error = str(exception)
-                raise RuntimeError(f"FACE BEAT 모델 로드 실패: {exception}") from exception
+                self._face_mesh = False
+                self._face_mesh_error = str(exception)
+                print(
+                    "[FACE BEAT] MediaPipe Face Mesh unavailable: "
+                    f"{exception}"
+                )
+                return None
+        return self._face_mesh
 
-    def _face_crop(self, frame_bgr: Any) -> tuple[Any, list[int] | None]:
-        """Haar 얼굴 검출 후 여백을 둔 정사각형 crop. 실패 시 중앙 crop."""
+    def _mediapipe_geometry(self, frame_bgr: Any) -> dict[str, Any]:
+        """Face Mesh 랜드마크로 얼굴 정렬과 입 벌림 정도를 계산합니다."""
         height, width = frame_bgr.shape[:2]
-        box: list[int] | None = None
-        if cv2 is not None and hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data"):
-            if self._cascade is None:
-                cascade_path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
-                self._cascade = cv2.CascadeClassifier(str(cascade_path))
-            gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
-            faces = self._cascade.detectMultiScale(
-                gray, scaleFactor=1.12, minNeighbors=5, minSize=(80, 80)
-            )
-            if len(faces):
-                x, y, w, h = max(faces, key=lambda item: int(item[2]) * int(item[3]))
-                side = int(max(w, h) * 1.35)
-                cx, cy = x + w // 2, y + h // 2
-                x1 = max(0, cx - side // 2)
-                y1 = max(0, cy - side // 2)
-                x2 = min(width, x1 + side)
-                y2 = min(height, y1 + side)
-                x1 = max(0, x2 - side)
-                y1 = max(0, y2 - side)
-                box = [int(x1), int(y1), int(x2), int(y2)]
+        unavailable = {
+            "ready": False,
+            "face_detected": False,
+            "landmark_available": False,
+            "centered": False,
+            "distance_ok": False,
+            "angle_ok": False,
+            "yaw_ok": False,
+            "pitch_ok": False,
+            "light_ok": False,
+            "sharp_ok": False,
+            "roll_deg": None,
+            "yaw_ratio": None,
+            "pitch_ratio": None,
+            "face_width_ratio": 0.0,
+            "mouth_open_ratio": 0.0,
+            "brightness": 0.0,
+            "sharpness": 0.0,
+            "face_box": None,
+        }
 
+        mesh = self._get_face_mesh()
+        if mesh is None:
+            return unavailable
+
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        rgb.flags.writeable = False
+        with self._landmark_lock:
+            result = mesh.process(rgb)
+        if not result.multi_face_landmarks:
+            return unavailable
+
+        landmarks = result.multi_face_landmarks[0].landmark
+
+        def point(index: int) -> np.ndarray:
+            landmark = landmarks[index]
+            return np.asarray([landmark.x, landmark.y], dtype=np.float32)
+
+        left_eye = (point(33) + point(133)) / 2.0
+        right_eye = (point(362) + point(263)) / 2.0
+        eye_mid = (left_eye + right_eye) / 2.0
+        nose = point(1)
+        chin = point(152)
+        forehead = point(10)
+        mouth_left = point(61)
+        mouth_right = point(291)
+        upper_lip = point(13)
+        lower_lip = point(14)
+
+        xs = np.asarray([landmark.x for landmark in landmarks], dtype=np.float32)
+        ys = np.asarray([landmark.y for landmark in landmarks], dtype=np.float32)
+        x_min = float(np.clip(np.min(xs), 0.0, 1.0))
+        x_max = float(np.clip(np.max(xs), 0.0, 1.0))
+        y_min = float(np.clip(np.min(ys), 0.0, 1.0))
+        y_max = float(np.clip(np.max(ys), 0.0, 1.0))
+
+        face_width_ratio = max(0.0, x_max - x_min)
+        face_height_ratio = max(0.0, y_max - y_min)
+        center_x = (x_min + x_max) / 2.0
+        center_y = (y_min + y_max) / 2.0
+        eye_vector = right_eye - left_eye
+        eye_distance = max(float(np.linalg.norm(eye_vector)), 1e-6)
+        roll_deg = float(np.degrees(np.arctan2(eye_vector[1], eye_vector[0])))
+        yaw_ratio = float((nose[0] - eye_mid[0]) / eye_distance)
+        vertical_span = max(float(chin[1] - forehead[1]), 1e-6)
+        pitch_ratio = float((nose[1] - eye_mid[1]) / vertical_span)
+        mouth_width = max(float(np.linalg.norm(mouth_right - mouth_left)), 1e-6)
+        mouth_open_ratio = float(np.linalg.norm(lower_lip - upper_lip) / mouth_width)
+
+        centered = abs(center_x - 0.5) <= 0.13 and abs(center_y - 0.5) <= 0.16
+        distance_ok = 0.27 <= face_width_ratio <= 0.72
+        angle_ok = abs(roll_deg) <= 9.0
+        yaw_ok = abs(yaw_ratio) <= 0.18
+        pitch_ok = 0.10 <= pitch_ratio <= 0.38
+
+        gray = np.mean(frame_bgr[:, :, :3], axis=2)
+        brightness = float(np.mean(gray))
+        edge_x = float(np.mean(np.abs(np.diff(gray, axis=1))))
+        edge_y = float(np.mean(np.abs(np.diff(gray, axis=0))))
+        sharpness = edge_x + edge_y
+        light_ok = 35.0 <= brightness <= 225.0
+        sharp_ok = sharpness >= 4.0
+
+        padding_x = face_width_ratio * 0.18
+        padding_y = face_height_ratio * 0.18
+        box_x1 = int(max(0.0, x_min - padding_x) * width)
+        box_y1 = int(max(0.0, y_min - padding_y) * height)
+        box_x2 = int(min(1.0, x_max + padding_x) * width)
+        box_y2 = int(min(1.0, y_max + padding_y) * height)
+        face_box = [box_x1, box_y1, box_x2, box_y2]
+
+        return {
+            "ready": bool(
+                centered
+                and distance_ok
+                and angle_ok
+                and yaw_ok
+                and pitch_ok
+                and light_ok
+                and sharp_ok
+            ),
+            "face_detected": True,
+            "landmark_available": True,
+            "centered": bool(centered),
+            "distance_ok": bool(distance_ok),
+            "angle_ok": bool(angle_ok),
+            "yaw_ok": bool(yaw_ok),
+            "pitch_ok": bool(pitch_ok),
+            "light_ok": bool(light_ok),
+            "sharp_ok": bool(sharp_ok),
+            "center_x": round(center_x, 4),
+            "center_y": round(center_y, 4),
+            "face_width_ratio": round(face_width_ratio, 4),
+            "roll_deg": round(roll_deg, 2),
+            "yaw_ratio": round(yaw_ratio, 4),
+            "pitch_ratio": round(pitch_ratio, 4),
+            "mouth_open_ratio": round(mouth_open_ratio, 4),
+            "brightness": round(brightness, 1),
+            "sharpness": round(sharpness, 1),
+            "face_box": face_box,
+        }
+
+    def _face_crop(
+        self,
+        frame_bgr: Any,
+        face_box: list[int] | None = None,
+    ) -> tuple[Any, list[int]]:
+        """MediaPipe 얼굴 박스를 사용하고, 미검출 시 중앙 crop으로 폴백합니다."""
+        height, width = frame_bgr.shape[:2]
+        box = face_box
         if box is None:
             side = min(height, width)
-            x1, y1 = (width - side) // 2, (height - side) // 2
+            x1 = (width - side) // 2
+            y1 = (height - side) // 2
             box = [x1, y1, x1 + side, y1 + side]
-        x1, y1, x2, y2 = box
-        return frame_bgr[y1:y2, x1:x2], box
 
-    def predict(self, frame_bgr: Any) -> dict[str, Any]:
+        x1, y1, x2, y2 = [int(value) for value in box]
+        x1 = max(0, min(width - 1, x1))
+        y1 = max(0, min(height - 1, y1))
+        x2 = max(x1 + 1, min(width, x2))
+        y2 = max(y1 + 1, min(height, y2))
+        crop = frame_bgr[y1:y2, x1:x2]
+        return crop, [x1, y1, x2, y2]
+    def _preprocess(self, crop):
+        """
+        Ultralytics YOLO classification 추론 방식에 맞춘 전처리.
+
+        1. 종횡비 유지 resize
+        2. center crop
+        3. BGR -> RGB
+        4. float32 / 255
+        5. HWC -> CHW
+        6. NCHW
+        """
+
+        if crop is None or crop.size == 0:
+            raise ValueError("전처리할 얼굴 crop이 비어 있습니다.")
+
+        h, w = crop.shape[:2]
+        target = self.image_size
+
+        # 짧은 변이 target 크기가 되도록 비율 유지 resize
+        if h < w:
+            new_h = target
+            new_w = int(round(w * target / h))
+        else:
+            new_w = target
+            new_h = int(round(h * target / w))
+
+        image = cv2.resize(
+            crop,
+            (new_w, new_h),
+            interpolation=cv2.INTER_LINEAR,
+        )
+
+        # Center Crop
+        y1 = max(0, (new_h - target) // 2)
+        x1 = max(0, (new_w - target) // 2)
+
+        image = image[
+            y1:y1 + target,
+            x1:x1 + target,
+        ]
+
+        # rounding 오차 방어
+        if (
+            image.shape[0] != target
+            or image.shape[1] != target
+        ):
+            image = cv2.resize(
+                image,
+                (target, target),
+                interpolation=cv2.INTER_LINEAR,
+            )
+
+        # OpenCV BGR -> RGB
+        image = cv2.cvtColor(
+            image,
+            cv2.COLOR_BGR2RGB,
+        )
+
+        # uint8 -> float32, 0~1
+        image = image.astype(np.float32) / 255.0
+
+        # HWC -> CHW
+        image = np.transpose(
+            image,
+            (2, 0, 1),
+        )
+
+        # CHW -> NCHW
+        image = np.expand_dims(
+            image,
+            axis=0,
+        )
+
+        return np.ascontiguousarray(image)
+    @staticmethod
+    def _softmax(x):
+        x = np.asarray(
+            x,
+            dtype=np.float32,
+        )
+
+        x = x - np.max(x)
+
+        exp = np.exp(x)
+
+        return exp / np.sum(exp)
+
+    def predict(self, frame_bgr):
         if frame_bgr is None:
-            raise ValueError("추론할 카메라 프레임이 없습니다.")
-        model = self._load()
-        crop, face_box = self._face_crop(frame_bgr)
-        started = time.perf_counter()
-        result = model.predict(
-            source=crop,
-            imgsz=self.image_size,
-            device=self.device,
-            verbose=False,
-        )[0]
-        if result.probs is None:
-            raise RuntimeError("분류 모델 출력(probs)이 없습니다.")
+            raise ValueError(
+                "추론할 카메라 프레임이 없습니다."
+            )
 
-        probabilities = result.probs.data.detach().float().cpu().tolist()
-        names = result.names
+        model = self._load()
+
+        alignment = self._mediapipe_geometry(frame_bgr)
+        crop, face_box = self._face_crop(
+            frame_bgr,
+            alignment.get("face_box"),
+        )
+
+        tensor = self._preprocess(
+            crop
+        )
+
+        started = time.perf_counter()
+
+        outputs = model.infer(tensor)
+
+        inference_ms = (
+            time.perf_counter() - started
+        ) * 1000
+
+        output = np.asarray(
+            outputs[0]
+        ).reshape(-1)
+
+        # 출력이 logits인 경우 softmax
+        if (
+            np.min(output) < 0
+            or np.max(output) > 1
+            or abs(float(np.sum(output)) - 1.0) > 0.05
+        ):
+            probabilities = self._softmax(output)
+        else:
+            probabilities = output.astype(
+                np.float32
+            )
+
+        if len(probabilities) != len(self.labels):
+            raise RuntimeError(
+                f"모델 출력 클래스 수({len(probabilities)})와 "
+                f"labels.json({len(self.labels)})이 다릅니다. "
+                f"output={output.shape}"
+            )
+
         label_scores = {
-            str(names[index] if isinstance(names, dict) else names[index]): round(float(score), 6)
-            for index, score in enumerate(probabilities)
+            label: round(
+                float(probabilities[i]),
+                6,
+            )
+            for i, label in enumerate(
+                self.labels
+            )
         }
-        top_label = max(label_scores, key=label_scores.get)
-        confidence = label_scores[top_label]
-        accepted = top_label in GAME_LABELS and confidence >= self.confidence_threshold
+
+        top_index = int(
+            np.argmax(probabilities)
+        )
+
+        top_label = self.labels[
+            top_index
+        ]
+
+        confidence = float(
+            probabilities[top_index]
+        )
+
+        accepted = (
+            top_label in GAME_LABELS
+            and confidence
+            >= self.confidence_threshold
+        )
+
         return {
             "label": top_label,
-            "confidence": confidence,
+            "confidence": round(
+                confidence,
+                6,
+            ),
             "accepted": accepted,
-            "game_label": top_label if accepted else None,
+            "game_label": (
+                top_label
+                if accepted
+                else None
+            ),
             "scores": label_scores,
             "face_box": face_box,
-            "inference_ms": round((time.perf_counter() - started) * 1000, 1),
+            "alignment": alignment,
+            "inference_ms": round(
+                inference_ms,
+                1,
+            ),
         }
 
-    def status(self) -> dict[str, Any]:
+    def status(self):
         return {
             "configured": True,
             "exists": self.model_path.exists(),
             "loaded": self._model is not None,
             "path": str(self.model_path),
             "device": self.device,
-            "configured_device": self.configured_device,
-            "device_fallback": self.configured_device not in {"", "auto", self.device},
             "confidence_threshold": self.confidence_threshold,
-            "classes": list(GAME_LABELS),
+            "classes": list(self.labels),
+            "mediapipe_landmarks": self._face_mesh is not False,
+            "mediapipe_error": self._face_mesh_error,
             "error": self._load_error,
         }
 
 
 face_expression_model = FaceExpressionModel()
+
+
+
+
+
+
+
