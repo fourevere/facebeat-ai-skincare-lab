@@ -18,6 +18,9 @@
 - `torch`, `torchvision`, `ultralytics`는 설치·사전 점검·런타임 import 대상이 아닙니다.
 - 한글이 깨진 레거시 폴더 대신 `runtime_assets/skin_project` ASCII 경로를 사용합니다.
 - ONNX 두 개는 대상 Jetson에서 engine을 재생성할 때 필요하므로 유지합니다.
+- Jetson Python 패키지는 루트 `requirements.txt` 하나로 통합했습니다.
+- MediaPipe 0.10.18 aarch64 wheel을 `vendor/`에 포함하고 불필요한 Tasks import를 피합니다.
+- 설치기는 활성 venv와 무관하게 `/usr/bin/python3`로 `.venv-jetson`을 만듭니다.
 
 ## Jetson 실행
 
@@ -30,6 +33,15 @@ chmod +x deploy/jetson/install_runtime.sh deploy/jetson/run_runtime.sh
 
 `--check`에서 TensorRT engine 세 개, CUDA Runtime, MediaPipe, 카메라가 준비돼야 정상입니다.
 PyTorch 설치 여부는 더 이상 실행 조건이 아닙니다.
+
+## 웹 UI와 피부요정 DB 복구
+
+- 피부요정 스프라이트와 폰트는 현재 CSS/JS 파일 위치 기준 상대 URL로 읽습니다.
+- 분석 대기 화면의 1·2·3 단계와 0~100% 진행률을 복구했습니다.
+- 첫 로딩에는 캐릭터 대신 물음표가 보이고, 실제 DB 상태를 받은 뒤 알 또는 캐릭터를 표시합니다.
+- 피부요정 진행은 `data/runtime/pet_state.sqlite3`에 자동 저장되고 파일이 없으면 생성됩니다.
+- 상품 `catalog.sqlite`는 기존 SHA 고정 읽기 전용 DB로 유지하며 펫 DB와 합치지 않습니다.
+- 이 웹/DB 복구는 TensorRT 모델 로더, CUDA runner, 세 `.engine`을 변경하지 않습니다.
 
 ## 검증 범위
 

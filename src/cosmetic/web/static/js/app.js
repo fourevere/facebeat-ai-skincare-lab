@@ -7,6 +7,17 @@ const NAV = {
   beauty: [{ id: "home", label: "홈" }, { id: "capture", label: "피부 분석" }, { id: "skin-rx", label: "안전 설문" }, { id: "result", label: "추천 결과" }],
   game: [{ id: "pet-home", label: "피부요정" }],
 };
+const ANALYSIS_STEPS = [
+  ["사진 품질 확인", "얼굴 위치·밝기·선명도와 5개 프레임을 확인해요."],
+  ["TensorRT 피부 분석", "여드름과 유·수분 경향을 GPU 엔진으로 분석해요."],
+  ["안전 조건·Top 3", "설문 안전 필터를 적용하고 제품 근거를 조립해요."],
+];
+const ANALYSIS_PROGRESS_COPY = [
+  "1단계 · 피부요정이 사진 품질을 확인하고 있어요.",
+  "2단계 · 피부요정이 TensorRT 결과를 읽고 있어요.",
+  "3단계 · 안전 조건과 맞춤 Top 3를 정리하고 있어요.",
+  "분석을 마쳤어요. 결과 화면으로 이동할게요.",
+];
 
 function escapeHtml(value) {
   const div = document.createElement("div");
@@ -157,19 +168,70 @@ function renderResult(result) {
   showScreen("result");
 }
 
+function renderAnalysisSteps(current) {
+  qs("#analysis-list").innerHTML = ANALYSIS_STEPS.map(([label, detail], index) => {
+    const mode = index < current ? "complete" : index === current ? "current" : "";
+    const number = index < current ? "✓" : index + 1;
+    const spinner = index === current ? '<i class="loading-ring" aria-hidden="true"></i>' : "";
+    return `<div class="analysis-item ${mode}"><span>${number}</span><div><b>${label}</b><p>${detail}</p></div>${spinner}</div>`;
+  }).join("");
+}
+
+function updateAnalysisProgress(value, step) {
+  const percent = Math.max(0, Math.min(100, Math.round(value)));
+  qs("#progress-number").textContent = percent;
+  qs("#progress-bar").style.width = `${percent}%`;
+  const progress = qs(".master-progress");
+  progress.setAttribute("aria-valuenow", String(percent));
+  qs("#analysis-progress-copy").textContent = ANALYSIS_PROGRESS_COPY[Math.min(step, 3)];
+  renderAnalysisSteps(step);
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
 async function startAnalysis(survey) {
   if (state.busy) return;
   state.busy = true;
   qs("#camera-button").disabled = true;
   showScreen("analyzing");
+
+  let progress = 4;
+  let step = 0;
+  updateAnalysisProgress(progress, step);
+  const timer = window.setInterval(() => {
+    progress = Math.min(progress + 3 + Math.floor(Math.random() * 5), 92);
+    step = progress < 36 ? 0 : progress < 72 ? 1 : 2;
+    updateAnalysisProgress(progress, step);
+  }, 280);
+
   try {
-    const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ survey }) });
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ survey }),
+    });
     const result = await response.json().catch(() => ({ status: "error" }));
-    if (result.status === "ready" && Array.isArray(result.items) && result.items.length) renderResult(result);
-    else showMessage(result);
+    window.clearInterval(timer);
+
+    if (result.status === "ready" && Array.isArray(result.items) && result.items.length) {
+      for (const [checkpoint, checkpointStep] of [[36, 1], [72, 2], [100, 3]]) {
+        if (progress < checkpoint || checkpointStep === 3) {
+          progress = Math.max(progress, checkpoint);
+          updateAnalysisProgress(progress, checkpointStep);
+          await wait(220);
+        }
+      }
+      renderResult(result);
+    } else {
+      showMessage(result);
+    }
   } catch (_error) {
+    window.clearInterval(timer);
     showMessage({ status: "error", message: "Jetson 서버에 연결할 수 없습니다." });
   } finally {
+    window.clearInterval(timer);
     state.busy = false;
     qs("#camera-button").disabled = !(state.ready && state.camera);
   }

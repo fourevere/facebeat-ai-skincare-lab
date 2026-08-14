@@ -154,7 +154,7 @@ def artifact_paths(
 def _load_team_producer(path: Path, approved_preprocess_path: Path) -> ModuleType:
     module_name = "cosmetic_team_photo_producer"
     parent = str(path.parent)
-    # The torch-free helper performs a bare import. Load the approved preprocessor
+    # The engine-only helper performs a bare import. Load the approved preprocessor
     # explicitly and pin that exact module object before executing producer code.
     preprocess_path = approved_preprocess_path.resolve()
     if preprocess_path != path.with_name("skin_fullface_preprocess.py").resolve():

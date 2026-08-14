@@ -75,7 +75,9 @@ Windows에서 모델을 실행하지 않는 UI/E2E 확인:
 # http://127.0.0.1:5000
 ```
 
-Jetson 설치와 실행은 `deploy/jetson/README.md`를 따릅니다.
+Jetson 설치와 실행은 `deploy/jetson/README.md`를 따릅니다. 피부요정 진행은 읽기 전용
+화장품 카탈로그와 분리된 `data/runtime/pet_state.sqlite3`에 자동 저장되며, 파일이 없으면
+첫 서버 실행 때 생성됩니다. 모델 추론은 계속 세 TensorRT `.engine`만 사용합니다.
 
 구 추천기 전성분 토큰화에서는 원문 누락 9건,
 원문이 있는데 토큰이 0개인 상품 60건이 확인됐습니다. 2026-08-12 오프라인 파서를 보완해 원문이 있는 상품의

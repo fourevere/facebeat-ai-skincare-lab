@@ -80,7 +80,7 @@ OLLAMA_HOST=127.0.0.1:11434 ollama serve
 ## 4. Python 런타임 설치와 시작 확인
 
 JetPack이 제공하는 `cv2`, TensorRT, CUDA 런타임를 pip로 덮어쓰지 않는다. 설치 스크립트는
-`--system-site-packages` 가상환경을 만들고 작은 웹 의존성만 설치한다.
+`--system-site-packages` 가상환경을 `/usr/bin/python3`로 만들고 루트 `requirements.txt` 하나만 설치한다. MediaPipe aarch64 wheel은 `vendor/`에서 설치하며, JetPack의 CUDA·TensorRT·OpenCV는 pip로 덮어쓰지 않는다.
 
 ```bash
 cd "$HOME/cosmetic_g8_handoff"
@@ -106,6 +106,20 @@ engine이 현재 JetPack/TensorRT와 호환되지 않거나 10초 안에 frame�
 학교 전체 또는 인터넷 연결망에 노출하지 않는다.
 
 ```bash
+./deploy/jetson/run_runtime.sh --host 0.0.0.0
+```
+
+### 피부요정 SQLite 저장과 초기화
+
+피부요정 체크인·부화·레이드 진행은 기본적으로 `data/runtime/pet_state.sqlite3`에 자동
+저장된다. 이 파일은 서버 첫 실행 때 자동 생성된다. 기존 진행 DB를 쓰려면 그 경로에 복사하거나
+`--pet-db /절대경로/pet_state.sqlite3`로 지정한다. 화장품 `data/processed/catalog.sqlite`는
+SHA가 고정된 읽기 전용 정본이므로 두 DB를 물리적으로 합치거나 삭제하지 않는다.
+
+진행만 초기화할 때는 서버를 종료하고 다음처럼 기존 파일을 백업한 뒤 다시 시작한다.
+
+```bash
+mv data/runtime/pet_state.sqlite3 data/runtime/pet_state.sqlite3.bak
 ./deploy/jetson/run_runtime.sh --host 0.0.0.0
 ```
 

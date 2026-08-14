@@ -22,14 +22,14 @@ def test_lumi_shell_renders_canonical_states_and_assets() -> None:
     }
     linked = (
         "css/style.css", "css/extra.css", "css/game_v3.css", "app.css",
-        "js/app.js", "js/pet_v3.js", "js/skinrx.js",
+        "css/final_polish.css", "js/app.js", "js/pet_v3.js", "js/skinrx.js",
     )
     for path in linked:
         assert (STATIC / path).is_file()
         assert f"/static/{path}" in html
     for font in ("Maplestory_Light.woff2", "Maplestory_Bold.woff2"):
         assert (STATIC / "fonts" / font).is_file()
-        assert f'/static/fonts/{font}' in (STATIC / "css" / "style.css").read_text(encoding="utf-8")
+        assert f'../fonts/{font}' in (STATIC / "css" / "style.css").read_text(encoding="utf-8")
     assert len(list((STATIC / "img" / "pet").rglob("*.png"))) == 10
     assert not (STATIC / "js" / "pet.js").exists()
 
@@ -45,6 +45,9 @@ def test_scripts_use_only_canonical_analysis_and_server_camera() -> None:
     for question in ("why_recommended", "evidence_detail", "limitations", "price_observed"):
         assert f'data-question-id="{question}"' in app_js
     assert 'fetch("/api/face-yoga/predict",{method:"POST"})' in pet_js
+    assert 'petAsset("img/pet/egg/move.png")' in pet_js
+    assert '"/static/img/pet/' not in pet_js
+    assert 'ANALYSIS_STEPS' in app_js and 'updateAnalysisProgress' in app_js
     for forbidden in (
         "/api/chat", "?sample=1", "/video_feed", "getUserMedia", "FormData",
         "toBlob", "analysis_id", "products.json", "static/captures",

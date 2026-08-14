@@ -15,7 +15,7 @@ inputs:
   photo_quality_policy: config/photo_quality.yaml
   g5_policy: config/g5_recommender.yaml
   explanation_policy: config/explanation.yaml
-  requirements: requirements-jetson.txt
+  requirements: requirements.txt
   bundle_policy: config/jetson_bundle.yaml
   deployment_readme: deploy/jetson/README.md
 

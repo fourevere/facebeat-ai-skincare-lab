@@ -568,3 +568,17 @@ def test_pet_state_uses_existing_schema_without_migration(tmp_path: Path) -> Non
         after = tuple(connection.execute("PRAGMA table_info(pet_state)"))
     assert state["subject_id"] == "local"
     assert before == after
+
+
+def test_pet_state_creates_writable_database_on_first_start(tmp_path: Path) -> None:
+    database = tmp_path / "runtime" / "pet_state.sqlite3"
+
+    state = PetStateDB(database).get()
+
+    assert database.is_file()
+    assert state["stage"] == "egg"
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert connection.execute(
+            "SELECT COUNT(*) FROM pet_state WHERE subject_id = ?", ("local",)
+        ).fetchone() == (1,)

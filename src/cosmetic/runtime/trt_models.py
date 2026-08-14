@@ -35,7 +35,7 @@ def _rgb_chw(image_bgr: Any, size: int = 224) -> np.ndarray:
 
 
 def _dry_oily_chw(image_bgr: Any) -> np.ndarray:
-    """Preserve the approved PT model's PIL bilinear resize before TRT."""
+    """Preserve the exported classifier's PIL bilinear resize before TRT."""
 
     import cv2
     from PIL import Image

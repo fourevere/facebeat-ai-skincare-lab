@@ -110,8 +110,6 @@ def _valid_result() -> dict[str, object]:
         "python_version": "3.10.12",
         "cuda_version": "observed-cuda",
         "tensorrt_version": "observed-tensorrt",
-        "torch_version": "observed-torch",
-        "torchvision_version": "observed-torchvision",
         "opencv_version": "observed-opencv",
         "mediapipe_version": "observed-mediapipe",
         "ollama_version": "observed-ollama",
@@ -666,7 +664,7 @@ def test_finalizer_builds_a_pass_candidate_from_real_observations(
         "producer": "artifacts/producer.py",
         "preprocess": "artifacts/preprocess.py",
         "acne_model": "artifacts/acne.engine",
-        "dry_oily_model": "artifacts/dry.pt",
+        "dry_oily_model": "artifacts/dry.engine",
     }
     for relative in artifact_paths.values():
         (root / relative).write_text(f"observed:{relative}\n", encoding="utf-8")
@@ -707,8 +705,6 @@ def test_finalizer_builds_a_pass_candidate_from_real_observations(
                     "cv2": "observed-cv2",
                     "mediapipe": "observed-mediapipe",
                     "tensorrt": "observed-tensorrt",
-                    "torch": "observed-torch",
-                    "torchvision": "observed-torchvision",
                 },
                 "cuda_available": True,
             },

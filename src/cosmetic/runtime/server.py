@@ -44,7 +44,7 @@ def build_pipeline(
     root = (project_root or PROJECT_ROOT).resolve()
     policy = load_jetson_runtime_policy(root / "config" / "jetson_runtime.yaml")
     paths = artifact_paths(policy, project_root=root)
-    # Hash the approved torch-free helper before importing it.
+    # Hash the approved engine-only helper before importing it.
     wrapper = TrustedPhotoWrapper(
         ArtifactPaths(**paths),
         quality_policy=load_photo_quality_policy(root / "config" / "photo_quality.yaml"),
@@ -106,13 +106,10 @@ def run_server(
         if health.get("ready") is not True:
             raise SystemExit(1)
         return
-    pet_service = None
-    if pet_database_path is not None:
-        pet_path = pet_database_path.resolve()
-        if not pet_path.is_file():
-            raise FileNotFoundError(f"pet database is missing: {pet_path.name}")
-        # Construction stores the path only. The schema is neither created nor migrated.
-        pet_service = PetStateDB(pet_path)
+    # Keep the SHA-verified product catalog immutable. Skin-fairy progress is
+    # mutable, so it lives in a dedicated SQLite database created on demand.
+    pet_path = (pet_database_path or root / "data" / "runtime" / "pet_state.sqlite3").resolve()
+    pet_service = PetStateDB(pet_path)
     app = create_app(
         pipeline,
         max_request_bytes=policy.server.max_request_bytes,
@@ -152,7 +149,7 @@ def parse_args() -> argparse.Namespace:
         "--pet-db",
         type=Path,
         default=None,
-        help="Existing pet_state.sqlite3 path; its schema is never migrated.",
+        help="Optional pet DB path; default: data/runtime/pet_state.sqlite3.",
     )
     return parser.parse_args()
 

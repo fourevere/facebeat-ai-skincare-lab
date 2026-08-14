@@ -1,15 +1,19 @@
 /* LUMI 피부요정 v3 — FACE BEAT 모델 기반 30초 표정 보스 레이드 */
 
+const PET_SCRIPT_URL = document.currentScript?.src || new URL("static/js/pet_v3.js", document.baseURI).href;
+const PET_STATIC_ROOT = new URL("../", PET_SCRIPT_URL);
+const petAsset = (path) => new URL(path, PET_STATIC_ROOT).href;
+
 const SPRITES = {
-  eggMove:{src:"/static/img/pet/egg/move.png",frames:4,fps:5,loop:true},
-  eggCrack:{src:"/static/img/pet/egg/crack.png",frames:4,fps:8,loop:false},
-  eggHatch:{src:"/static/img/pet/egg/hatch.png",frames:4,fps:8,loop:false},
-  idle:{src:"/static/img/pet/base/idle.png",frames:3,fps:4,loop:true},
-  bite:{src:"/static/img/pet/base/bite.png",frames:3,fps:10,loop:false},
-  hurt:{src:"/static/img/pet/base/hurt.png",frames:4,fps:5,loop:true},
-  jump:{src:"/static/img/pet/base/jump.png",frames:4,fps:9,loop:false},
-  dash:{src:"/static/img/pet/base/dash.png",frames:6,fps:12,loop:false},
-  scan:{src:"/static/img/pet/base/scan.png",frames:6,fps:7,loop:true},
+  eggMove:{src:petAsset("img/pet/egg/move.png"),frames:4,fps:5,loop:true},
+  eggCrack:{src:petAsset("img/pet/egg/crack.png"),frames:4,fps:8,loop:false},
+  eggHatch:{src:petAsset("img/pet/egg/hatch.png"),frames:4,fps:8,loop:false},
+  idle:{src:petAsset("img/pet/base/idle.png"),frames:3,fps:4,loop:true},
+  bite:{src:petAsset("img/pet/base/bite.png"),frames:3,fps:10,loop:false},
+  hurt:{src:petAsset("img/pet/base/hurt.png"),frames:4,fps:5,loop:true},
+  jump:{src:petAsset("img/pet/base/jump.png"),frames:4,fps:9,loop:false},
+  dash:{src:petAsset("img/pet/base/dash.png"),frames:6,fps:12,loop:false},
+  scan:{src:petAsset("img/pet/base/scan.png"),frames:6,fps:7,loop:true},
 };
 
 function createSpritePlayer(el, size) {
@@ -17,6 +21,8 @@ function createSpritePlayer(el, size) {
   function play(name,{onComplete}={}) {
     const cfg=SPRITES[name]; if(!cfg||!el)return;
     if(timer)clearInterval(timer); current=name;
+    el.classList.remove("pet-sprite-loading","pet-sprite-error");
+    el.removeAttribute("aria-label");
     el.style.backgroundImage=`url('${cfg.src}')`;
     el.style.backgroundSize=`${cfg.frames*size}px ${size}px`;
     el.style.backgroundRepeat="no-repeat";
@@ -37,12 +43,32 @@ const petQs=(s)=>document.querySelector(s);
 const widgetPlayer=createSpritePlayer(petQs("#pet-widget-sprite"),48);
 const gamePlayer=createSpritePlayer(petQs("#pet-game-sprite"),120);
 const modalPlayer=createSpritePlayer(petQs("#pet-yoga-modal-sprite"),28);
+const cursorPlayer=createSpritePlayer(petQs("#pet-cursor-sprite"),34);
+const analysisPlayer=createSpritePlayer(petQs("#analysis-pet-sprite"),56);
 let petState=null, companionMode=false, widgetIdleName="idle";
+
+const PET_FALLBACK_STATE = {
+  stage:"egg", hatch_checkin_count:0, hatch_threshold:3,
+  stats:{hydration:50,oilBalance:50,calm:50,glow:50},
+  today:{cleanse:false,sunscreen:false,moisturize:false,yoga:false},
+  streak:0, level:1, coins:0, best_score:0, level_xp:0,
+  next_level_xp:120, avg_stat:50, growth_stage_label:"새싹",
+  unavailable:true,
+};
 
 async function fetchPet(){
   const response=await fetch("/api/pet",{cache:"no-store"});
-  const data=await response.json();if(!response.ok)throw new Error(data.message||"펫 상태 확인 실패");
+  const data=await response.json();if(!response.ok)throw new Error(data.message||"피부요정 상태 확인 실패");
   petState=data; renderPet(); return petState;
+}
+
+function showPetLoadError(error){
+  console.error("pet state load failed",error);
+  petState={...PET_FALLBACK_STATE,stats:{...PET_FALLBACK_STATE.stats},today:{...PET_FALLBACK_STATE.today}};
+  renderPet();
+  const stage=petQs("#pet-game-stage-label"),message=petQs("#pet-game-msg");
+  if(stage)stage.textContent="피부요정 DB 연결 필요";
+  if(message)message.textContent="알 그림은 정상입니다. 서버 실행 시 --pet-db 경로를 지정해 주세요.";
 }
 
 async function sendCheckin(key){
@@ -62,14 +88,23 @@ async function saveRaidResult(result){
 }
 
 function playHatchSequence(){
-  let left=2;
-  [widgetPlayer,gamePlayer].forEach(player=>player.play("eggCrack",{onComplete:()=>player.play("eggHatch",{onComplete:()=>{left--;if(!left)renderPet();}})}));
+  const players=[widgetPlayer,gamePlayer,cursorPlayer,analysisPlayer];
+  let left=players.length;
+  players.forEach(player=>player.play("eggCrack",{onComplete:()=>player.play("eggHatch",{onComplete:()=>{left--;if(!left)renderPet();}})}));
 }
 
 function resumeIdleAll(){
   if(!petState)return;
+  if(petState.stage==="egg"){
+    widgetIdleName="eggMove";
+    [widgetPlayer,gamePlayer,cursorPlayer,analysisPlayer].forEach(player=>player.play("eggMove"));
+    return;
+  }
   widgetIdleName=petState.avg_stat<35?"hurt":"idle";
-  widgetPlayer.play(companionMode?"scan":widgetIdleName); gamePlayer.play(widgetIdleName);
+  widgetPlayer.play(companionMode?"scan":widgetIdleName);
+  gamePlayer.play(widgetIdleName);
+  cursorPlayer.play(widgetIdleName);
+  analysisPlayer.play("scan");
 }
 
 const STAT_META=[["hydration","💧","수분"],["oilBalance","☀️","유분밸런스"],["calm","🌿","진정"],["glow","✨","광채"]];
@@ -82,14 +117,14 @@ function renderStatsInto(selector,stats){
 
 function renderChips(selector){
   const el=petQs(selector);if(!el||!petState)return;
-  el.innerHTML=CHIP_META.map(([key,icon,label])=>`<button type="button" class="pet-chip ${petState.today[key]?"done":""}" data-checkin="${key}"><span class="pet-chip-emoji">${icon}</span>${label}</button>`).join("");
+  el.innerHTML=CHIP_META.map(([key,icon,label])=>`<button type="button" class="pet-chip ${petState.today[key]?"done":""}" data-checkin="${key}" ${petState.unavailable?"disabled title=\"피부요정 DB 연결이 필요합니다\"":""}><span class="pet-chip-emoji">${icon}</span>${label}</button>`).join("");
   el.querySelectorAll("[data-checkin]").forEach(btn=>btn.addEventListener("click",()=>sendCheckin(btn.dataset.checkin)));
 }
 
 function renderPet(){
   if(!petState)return;
-  if(petState.stage==="egg"){if(widgetPlayer.current!=="eggMove")widgetPlayer.play("eggMove");if(gamePlayer.current!=="eggMove")gamePlayer.play("eggMove");}
-  else resumeIdleAll();
+  petQs("#pet-widget")?.classList.remove("pet-widget-loading");
+  resumeIdleAll();
   petQs("#pet-widget-streak").textContent=petState.streak;
   renderStatsInto("#pet-popover-stats",petState.stats); renderChips("#pet-popover-chips");
   petQs("#pet-game-stage-label").textContent=petState.stage==="egg"?"알 단계":`성장 단계 · ${petState.growth_stage_label}`;
@@ -105,12 +140,81 @@ function renderPet(){
   const card=petQs("#pet-game-yoga-card"),btn=petQs("#pet-game-yoga-btn"),desc=petQs("#pet-game-yoga-desc");
   if(petState.stage==="egg"){card.classList.add("locked");btn.disabled=true;btn.textContent="부화 후 이용 가능";desc.textContent=`알을 먼저 부화시켜주세요 (체크인 ${petState.hatch_threshold}회 필요)`;}
   else{card.classList.remove("locked");btn.disabled=false;btn.textContent=petState.today.yoga?"연습 레이드 다시 도전":"FACE BEAT 레이드 시작";desc.textContent="학습한 4가지 표정으로 30초 동안 보스를 공격하세요. 첫 완료 보상과 반복 플레이 점수를 얻어요.";}
+  if(petState.unavailable){btn.disabled=true;btn.textContent="DB 연결 후 이용 가능";desc.textContent="서버 실행 옵션에 --pet-db /경로/pet_state.sqlite3 를 추가해 주세요.";}
 }
 
-const bubble=petQs("#pet-widget-bubble"),popover=petQs("#pet-popover");
-bubble?.addEventListener("click",()=>popover.classList.toggle("show"));
+const bubble=petQs("#pet-widget-bubble"),popover=petQs("#pet-popover"),petWidget=petQs("#pet-widget");
+const cursorCompanion=petQs("#pet-cursor-companion");
+let suppressWidgetClick=false;
+
+bubble?.addEventListener("click",(event)=>{
+  if(suppressWidgetClick){event.preventDefault();suppressWidgetClick=false;return;}
+  popover.classList.toggle("show");
+});
 document.addEventListener("click",e=>{if(popover?.classList.contains("show")&&!popover.contains(e.target)&&!bubble.contains(e.target))popover.classList.remove("show");});
-document.addEventListener("app:screenchange",e=>{companionMode=e.detail?.screen==="analyzing";petQs("#pet-widget")?.classList.toggle("companion",companionMode);resumeIdleAll();});
+document.addEventListener("app:screenchange",e=>{companionMode=e.detail?.screen==="analyzing";petWidget?.classList.toggle("companion",companionMode);resumeIdleAll();});
+
+function moveCharacterCursor(event){
+  if(event.pointerType!=="mouse"||!matchMedia("(pointer: fine)").matches)return;
+  if(!petState||document.hidden||petWidget?.classList.contains("is-dragging")){
+    cursorCompanion?.classList.remove("is-visible");return;
+  }
+  cursorCompanion?.classList.add("is-visible");
+  cursorCompanion.style.transform=`translate3d(${event.clientX+8}px,${event.clientY+14}px,0)`;
+}
+function hideCharacterCursor(){cursorCompanion?.classList.remove("is-visible");}
+document.addEventListener("pointermove",moveCharacterCursor,{passive:true});
+document.addEventListener("mouseleave",hideCharacterCursor);
+window.addEventListener("blur",hideCharacterCursor);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hideCharacterCursor();});
+
+const PET_POSITION_KEY="lumi-pet-widget-position-v1";
+let widgetDrag=null;
+function clampWidgetPosition(left,top){
+  const width=petWidget?.offsetWidth||70,height=petWidget?.offsetHeight||70,pad=6;
+  return {left:Math.max(pad,Math.min(window.innerWidth-width-pad,left)),top:Math.max(pad,Math.min(window.innerHeight-height-pad,top))};
+}
+function placePetWidget(left,top,persist=false){
+  if(!petWidget)return;
+  const point=clampWidgetPosition(left,top);
+  petWidget.style.left=`${point.left}px`;petWidget.style.top=`${point.top}px`;
+  petWidget.style.right="auto";petWidget.style.bottom="auto";
+  popover?.classList.toggle("open-below",point.top<300);
+  popover?.classList.toggle("align-left",point.left<220);
+  if(persist){try{localStorage.setItem(PET_POSITION_KEY,JSON.stringify(point));}catch(_){}}
+}
+function restorePetWidgetPosition(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(PET_POSITION_KEY)||"null");
+    if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top))placePetWidget(saved.left,saved.top);
+  }catch(_){try{localStorage.removeItem(PET_POSITION_KEY);}catch(__){}}
+}
+bubble?.addEventListener("pointerdown",(event)=>{
+  if(event.button!==0)return;
+  const rect=petWidget.getBoundingClientRect();
+  widgetDrag={pointerId:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,startX:event.clientX,startY:event.clientY,moved:false};
+  bubble.setPointerCapture?.(event.pointerId);popover?.classList.remove("show");
+});
+bubble?.addEventListener("pointermove",(event)=>{
+  if(!widgetDrag||widgetDrag.pointerId!==event.pointerId)return;
+  const distance=Math.hypot(event.clientX-widgetDrag.startX,event.clientY-widgetDrag.startY);
+  if(distance>4){widgetDrag.moved=true;petWidget.classList.add("is-dragging");hideCharacterCursor();}
+  if(widgetDrag.moved){event.preventDefault();placePetWidget(event.clientX-widgetDrag.offsetX,event.clientY-widgetDrag.offsetY);}
+});
+function finishWidgetDrag(event){
+  if(!widgetDrag||widgetDrag.pointerId!==event.pointerId)return;
+  if(widgetDrag.moved){
+    const rect=petWidget.getBoundingClientRect();placePetWidget(rect.left,rect.top,true);suppressWidgetClick=true;
+  }
+  petWidget.classList.remove("is-dragging");
+  bubble.releasePointerCapture?.(event.pointerId);widgetDrag=null;
+}
+bubble?.addEventListener("pointerup",finishWidgetDrag);
+bubble?.addEventListener("pointercancel",finishWidgetDrag);
+window.addEventListener("resize",()=>{
+  if(petWidget?.style.left){const rect=petWidget.getBoundingClientRect();placePetWidget(rect.left,rect.top,true);}
+},{passive:true});
+restorePetWidgetPosition();
 
 /* ---------- FACE BEAT RAID ---------- */
 const FACE_CLASSES={
@@ -223,4 +327,4 @@ function openYogaModal(){if(!petState||petState.stage==="egg")return;petQs("#pet
 
 petQs("#pet-yoga-cancel-btn")?.addEventListener("click",closeYogaModal);
 document.querySelectorAll("[data-open-yoga]").forEach(btn=>btn.addEventListener("click",openYogaModal));
-fetchPet().catch(error=>console.error("pet state load failed",error));
+fetchPet().catch(showPetLoadError);

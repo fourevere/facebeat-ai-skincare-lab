@@ -1,6 +1,6 @@
 # G7 Jetson 실행 정책
 #
-# TensorRT 모델과 torch-free MediaPipe 전처리는 project root 아래 상대경로에 둔다.
+# TensorRT 모델과 FaceMesh 전처리는 project root 아래 상대경로에 둔다.
 # 브라우저는 이 경로나 모델 SHA, 사진 품질 값을 제출하지 않는다.
 
 contract_version: jetson-runtime-policy-1.1.0

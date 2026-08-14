@@ -671,8 +671,6 @@ def finalize(
                 else environment_observed.get("cuda_version")
             ),
             "tensorrt_version": runtime_versions.get("tensorrt"),
-            "torch_version": runtime_versions.get("torch"),
-            "torchvision_version": runtime_versions.get("torchvision"),
             "opencv_version": runtime_versions.get("cv2"),
             "mediapipe_version": runtime_versions.get("mediapipe"),
             "ollama_version": (

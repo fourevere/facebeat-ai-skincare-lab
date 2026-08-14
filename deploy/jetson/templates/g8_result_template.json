@@ -32,8 +32,6 @@
     "python_version": null,
     "cuda_version": null,
     "tensorrt_version": null,
-    "torch_version": null,
-    "torchvision_version": null,
     "opencv_version": null,
     "mediapipe_version": null,
     "ollama_version": null,

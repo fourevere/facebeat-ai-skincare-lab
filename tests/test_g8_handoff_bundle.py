@@ -178,13 +178,12 @@ def test_start_documents_match_current_trt_handoff() -> None:
     prompt = (root / "CODEX_START_PROMPT.md").read_text(encoding="utf-8")
     handoff = (root / "G8_HANDOFF.md").read_text(encoding="utf-8")
 
-    assert "cosmetic_g8_trt_ui_handoff.zip" in start
-    assert "cosmetic_g8_handoff.zip" not in start
-    assert "build_tensorrt_engines.py verify-acne" in prompt
-    assert "build --model facebeat" in prompt
-    assert "build --model dry_oily" in prompt
-    assert "PyTorch dry/oily 두 개" not in prompt
-    assert "압축 해제 경로 안의" in start
-    assert "set -eu" in prompt
-    assert "Acne parity는 이번 단계에서 반복하지" in prompt
-    assert "카메라·Ollama 전제는 **다음 전체 G8 전달본용 FUTURE 항목**" in handoff
+    assert "cosmetic_g8_trt_ui_engine_only_fixed.zip" in start
+    assert "./deploy/jetson/install_runtime.sh" in start
+    assert "/usr/bin/python3" in prompt
+    assert "requirements.txt" in prompt
+    assert "build --model facebeat" not in prompt
+    assert "build --model dry_oily" not in prompt
+    assert "requirements-jetson.txt" not in start + prompt + handoff
+    assert "engine-only 전달본" in handoff
+    assert "FUTURE" not in handoff

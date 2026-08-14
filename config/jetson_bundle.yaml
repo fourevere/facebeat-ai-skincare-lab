@@ -5,10 +5,12 @@ report: outputs/cosmetic_g7_jetson_bundle_report.json
 directories:
   - src/cosmetic
   - deploy/jetson
+  - data/runtime
 
 files:
   - pyproject.toml
-  - requirements-jetson.txt
+  - requirements.txt
+  - vendor/mediapipe-0.10.18-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl
   - README.md
   - docs/19_g7_jetson_runtime.md
   - config/jetson_runtime.yaml

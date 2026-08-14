@@ -274,8 +274,6 @@ class EnvironmentResult(_StrictModel):
     python_version: str | None
     cuda_version: str | None
     tensorrt_version: str | None
-    torch_version: str | None
-    torchvision_version: str | None
     opencv_version: str | None
     mediapipe_version: str | None
     ollama_version: str | None
@@ -1021,8 +1019,6 @@ def _check_environment(result: G8Result, errors: list[str]) -> None:
         "python_version",
         "cuda_version",
         "tensorrt_version",
-        "torch_version",
-        "torchvision_version",
         "opencv_version",
         "mediapipe_version",
         "ollama_version",
