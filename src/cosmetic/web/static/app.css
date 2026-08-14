@@ -1,0 +1,115 @@
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 200;
+  padding: 10px 14px;
+  color: #fff;
+  background: #43236f;
+  border-radius: 8px;
+}
+.skip-link:focus { top: 12px; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 3px solid #d6b8ff;
+  outline-offset: 2px;
+}
+.camera-view > #camera-stream,
+.pet-yoga-stage > #pet-yoga-stream {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.camera-view > #camera-stream { z-index: 1; }
+.camera-placeholder { z-index: 2; }
+.camera-placeholder[hidden] { display: none; }
+.face-guide, .camera-status { z-index: 3; }
+.camera-status.online { background: rgba(26, 107, 78, .82); }
+.camera-status.error { background: rgba(157, 45, 64, .86); }
+.capture-actions .primary-button:disabled,
+.sx-nav button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.master-progress { overflow: hidden; }
+.master-progress > i.live {
+  width: 45%;
+  animation: request-progress 1.3s ease-in-out infinite alternate;
+}
+@keyframes request-progress {
+  from { transform: translateX(-70%); }
+  to { transform: translateX(180%); }
+}
+.status-card {
+  max-width: 760px;
+  margin: 30px auto;
+  grid-template-columns: 130px 1fr;
+}
+.status-symbol {
+  display: grid;
+  place-items: center;
+  min-height: 130px;
+  color: #fff;
+  background: linear-gradient(145deg, #7c4fc5, #b585df);
+  border-radius: 14px;
+  font: 700 48px/1 "메이플스토리", sans-serif;
+}
+.status-card ul { margin: 14px 0 0; padding-left: 20px; color: var(--muted); }
+.single-result { grid-template-columns: minmax(0, 1080px); justify-content: center; }
+.compact-metrics {
+  grid-template-columns: repeat(3, minmax(100px, 1fr));
+  margin-top: 16px;
+}
+.compact-metrics .metric-card { padding: 14px; }
+.product-card { grid-template-columns: 64px minmax(0, 1fr) minmax(140px, 180px); }
+.product-copy > p { margin: 10px 0 0; color: #62566a; line-height: 1.65; }
+.product-copy details { margin-top: 8px; color: #675b70; font-size: 11px; }
+.product-copy details summary { color: var(--purple-dark); cursor: pointer; font-weight: 700; }
+.product-copy details ul { margin: 7px 0; padding-left: 18px; }
+.product-copy details a { color: var(--purple-dark); word-break: break-all; }
+.product-pack.product-image {
+  overflow: hidden;
+  background: #f5f0f8;
+}
+.product-pack.product-image img { width: 100%; height: 100%; object-fit: contain; }
+.product-pack.product-image span { padding: 8px; color: var(--muted); text-align: center; }
+.match-score > a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #fff;
+  background: var(--purple);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-decoration: none;
+  font-size: 10px;
+  font-weight: 700;
+}
+.result-notices { margin-top: 18px; padding: 14px 18px; color: var(--muted); background: var(--purple-pale); border-radius: 12px; font-size: 11px; line-height: 1.7; }
+.follow-up { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.follow-up > b { color: var(--purple-dark); font-size: 11px; }
+.follow-up > div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.follow-up button { padding: 6px 8px; color: var(--purple-dark); background: #fff; border: 1px solid #dfd2e8; border-radius: 10px; font-size: 9px; }
+.follow-up-answer { min-height: 1.5em; margin: 8px 0 0; color: #62566a; font-size: 10px; line-height: 1.5; }
+.pet-yoga-stage > #pet-yoga-stream { z-index: 1; }
+.pet-yoga-hud, .pet-yoga-target-card, .pet-attack-flash { z-index: 5; }
+.pet-yoga-stage::after {
+  content: "서버 카메라 · 사진 업로드 없음";
+  position: absolute;
+  left: 10px;
+  bottom: 94px;
+  z-index: 4;
+  padding: 4px 7px;
+  color: #fff;
+  background: rgba(0, 0, 0, .5);
+  border-radius: 6px;
+  font-size: 8px;
+}
+@media (max-width: 700px) {
+  .status-card { grid-template-columns: 1fr; }
+  .status-symbol { min-height: 80px; }
+  .compact-metrics { grid-template-columns: 1fr; }
+  .product-card { grid-template-columns: 54px minmax(0, 1fr); }
+  .match-score { grid-column: 2; align-items: flex-start; }
+}

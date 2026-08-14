@@ -1,0 +1,23 @@
+contract_version: ingredient-review-policy-v1
+
+# G2.5 reads only the verified representatives.  Raw article/interim catalog
+# files are intentionally not inputs to this audit.
+inputs:
+  products_parquet: data/processed/products.parquet
+  products_manifest: data/processed/products.manifest.json
+  labels: data/interim/ingredient_knowledge/axis_labels.jsonl
+  mfds_dictionary: 공공데이터/ingredient_components_original.csv
+  survey: config/survey.yaml
+  recommender: config/recommender.yaml
+  ingredient: config/ingredient_knowledge.yaml
+  fixtures: tests/fixtures/skin_profile_27cases.json
+
+outputs:
+  audit_json: data/processed/ingredient_g25_priority_audit.json
+  queue_csv: data/processed/ingredient_g25_priority_queue.csv
+  identity_csv: data/processed/ingredient_identity.csv
+  disposition_csv: data/external/ingredient_g25_dispositions.csv
+  machine_manifest: data/processed/ingredient_g25_machine_manifest.json
+
+# 순서는 효능 우열이 아니라 사람이 조사할 순서다.
+phase_order: [D0, U0, D1, D2]

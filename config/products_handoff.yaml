@@ -1,0 +1,87 @@
+schema_version: products-handoff-1.1.0
+row_grain: product_group_eligible_representative
+
+# G2 must select this exact H-020 run.  A different ready run exists in the
+# append-only ledger, so choosing the last row or ready=true is forbidden.
+scope:
+  run_id: scope_8e6e57ba4ad63baec451e13b
+  policy_version: oliveyoung-product-scope-1.0.0
+  row_set_sha256: 5bf18b5105988ea7593305a6669c256379f9b18bdf10f4d56a5ebb0c17082070
+  input_fingerprint: 8e6e57ba4ad63baec451e13b9d7f3e2c3b81cbd3142491b381c1ceae7ced5a39
+  implementation_sha256: 9cab3e8144fefaf43d3de848158e846d892aa2bbdace80a9ddee2086740efeab
+  policy_sha256: 6e848e0a37cec9c3ce556875f9ce74bc07d28423d3306bb14a9aeafd01e0e318
+  decision_csv_sha256: 02865e4d28f9624a04fafb17e8fa2c5470f56f4dddc4d4b9b769601b0a8c4f4b
+  source_products: 1896
+  final_groups: 1638
+  multi_product_groups: 215
+  grouped_products: 473
+  reduction: 258
+  category_groups:
+    skin_toner: 276
+    essence_serum_ampoule: 624
+    cream: 531
+    lotion: 207
+
+expected_article_partition:
+  article_missing: 2
+  article_parse_complete: 1698
+  article_parse_incomplete: 196
+
+recommendation_exclusions:
+  sha256: e0ecd5e3fe44cd80a455104d96c676193f575b26024dd460b53591e3b5916bf7
+  rows: 2
+  supported_reasons: [user_approved_multi_option_listing]
+  decision_reference: H-020-20260812
+  fully_excluded_groups: 1
+  partially_filtered_groups: 0
+
+# First matching reason wins.  The three checkpoint taxonomy reasons share
+# the same first policy tier but cannot overlap for one product.
+exclusion_priority:
+  - late_unavailable
+  - legal_non_cosmetic_medical_device
+  - legal_non_cosmetic_quasi_drug
+  - user_approved_collection_blocked
+  - user_approved_multi_option_listing
+  - bundle_option_variant
+  - component_split_unusable
+  - cross_product_component_not_split
+  - ingredient_parse_incomplete
+
+inputs:
+  checkpoint: data/interim/oliveyoung_catalog/checkpoint_v2.json
+  ranking_occurrences: data/interim/oliveyoung_catalog/ranking_occurrences.jsonl
+  product_details: data/interim/oliveyoung_catalog/product_details.jsonl
+  product_articles: data/interim/oliveyoung_catalog/product_articles.jsonl
+  product_scope_rows_ledger: data/interim/oliveyoung_catalog/product_scope_rows.jsonl
+  product_scope_runs_ledger: data/interim/oliveyoung_catalog/product_scope_runs.jsonl
+  product_scope_policy: config/oliveyoung_product_scope.yaml
+  decision_csv: data/external/oliveyoung_product_group_decisions_20260811.csv
+  recommendation_exclusions_csv: data/external/oliveyoung_product_recommendation_exclusions_20260812.csv
+  ingredient_config: config/ingredient_knowledge.yaml
+  ingredient_knowledge: data/interim/ingredient_knowledge/knowledge_base.jsonl
+  mfds_dictionary: 공공데이터/ingredient_components_original.csv
+  survey_config: config/survey.yaml
+  ingredient_tokenizer_source: src/cosmetic/preprocess/ingredient_knowledge.py
+
+outputs:
+  parquet: data/processed/products.parquet
+  manifest: data/processed/products.manifest.json
+
+build_environment:
+  python_version: "3.11.9"
+  unicode_version: "14.0.0"
+
+parquet:
+  pyarrow_version: "20.0.0"
+  row_group_size: 512
+  compression: zstd
+  compression_level: 9
+  version: "2.6"
+  data_page_version: "2.0"
+  use_dictionary: false
+  use_compliant_nested_type: true
+
+reproduction_command: >-
+  .venv/Scripts/python.exe -B -X utf8 scripts/build_products_handoff.py
+  --project-root . --write

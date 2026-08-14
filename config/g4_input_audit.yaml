@@ -1,0 +1,28 @@
+contract_version: g4-input-audit-1.0.0
+
+photo_policy: config/photo_adapter.yaml
+survey_policy: config/survey_contract_v2.yaml
+frozen_guard_policy: config/survey.yaml
+g3_runtime_manifest: data/processed/catalog.runtime.json
+g25_freeze_manifest: data/processed/ingredient_g25_freeze_manifest.json
+
+implementation:
+  python_compat: src/cosmetic/common/compat.py
+  wire_contract: src/cosmetic/recommender/input_contract.py
+  adapter: src/cosmetic/recommender/input_adapter.py
+  domain_schema: src/cosmetic/recommender/schema.py
+  audit: src/cosmetic/recommender/input_audit.py
+  audit_script: scripts/validate_g4_input_contract.py
+
+fixtures:
+  normal: tests/fixtures/g4_input_normal.json
+  low_quality: tests/fixtures/g4_input_low_quality.json
+  missing_required: tests/fixtures/g4_input_missing_required.json
+
+official_artifacts:
+  producer: runtime_assets/skin_project/photo_producer.py
+  preprocess: runtime_assets/skin_project/skin_fullface_preprocess.py
+  acne: runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+  dry_oily: outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
+
+output: data/processed/g4_input_contract_manifest.json

@@ -1,0 +1,142 @@
+{
+  "contract_version": "g8-jetson-result-1.0.0",
+  "stage": "G8",
+  "stage_status": "IN_PROGRESS",
+  "acceptance": "INCOMPLETE",
+  "started_at": null,
+  "verified_at": null,
+  "producer_commit": null,
+  "source": {
+    "bundle_filename": null,
+    "bundle_sha256": null,
+    "embedded_manifest_sha256": null,
+    "source_commit": null,
+    "source_dirty": null,
+    "verified_files": null
+  },
+  "input_sha256": {
+    "jetson_runtime_policy": null,
+    "photo_quality_policy": null,
+    "catalog_runtime": null,
+    "artifact_producer": null,
+    "artifact_preprocess": null,
+    "artifact_acne": null,
+    "artifact_dry_oily": null
+  },
+  "environment": {
+    "board_model": null,
+    "memory_total_mb": null,
+    "jetpack_version": null,
+    "l4t_version": null,
+    "ubuntu_version": null,
+    "python_version": null,
+    "cuda_version": null,
+    "tensorrt_version": null,
+    "torch_version": null,
+    "torchvision_version": null,
+    "opencv_version": null,
+    "mediapipe_version": null,
+    "ollama_version": null,
+    "ollama_model": "gemma3:4b",
+    "cuda_available": null,
+    "camera_device": "/dev/video0",
+    "camera_driver": null,
+    "camera_width": null,
+    "camera_height": null,
+    "camera_fps": null
+  },
+  "checks": {
+    "bundle_integrity": {"status": "not_run", "exit_code": null},
+    "runtime_install": {"status": "not_run", "exit_code": null},
+    "startup_check": {"status": "not_run", "exit_code": null},
+    "normal_e2e": {"status": "not_run", "exit_code": null},
+    "retake": {"status": "not_run", "exit_code": null},
+    "blocked": {"status": "not_run", "exit_code": null},
+    "ollama_fallback": {"status": "not_run", "exit_code": null},
+    "quality_samples": {"status": "not_run", "exit_code": null},
+    "performance": {"status": "not_run", "exit_code": null},
+    "camera_reconnect": {"status": "not_run", "exit_code": null},
+    "reboot_restart": {"status": "not_run", "exit_code": null},
+    "privacy": {"status": "not_run", "exit_code": null}
+  },
+  "functional_cases": [],
+  "performance": {
+    "cold_e2e_ms": null,
+    "warm_e2e_samples": null,
+    "warm_e2e_median_ms": null,
+    "warm_e2e_p95_ms": null,
+    "model_load_and_warm_ms": null,
+    "acne_samples": null,
+    "acne_median_ms": null,
+    "dry_oily_samples": null,
+    "dry_oily_median_ms": null,
+    "gemma_eval_count": null,
+    "gemma_eval_duration_ns": null,
+    "gemma_tokens_per_second": null,
+    "ram_sampler": null,
+    "ram_samples": null,
+    "baseline_ram_used_mb": null,
+    "peak_system_ram_used_mb": null,
+    "runtime_rss_peak_mb": null,
+    "ollama_rss_peak_mb": null,
+    "oom_detected": null
+  },
+  "quality": {
+    "policy_version": "photo-quality-input-1.0.0",
+    "config_calibration_status": "uncalibrated_internal_demo",
+    "board_sample_validation": "not_run",
+    "counts": {
+      "normal": null,
+      "blur": null,
+      "underexposed": null,
+      "overexposed": null
+    },
+    "normal_passes": null,
+    "blur_expected_retakes": null,
+    "underexposed_expected_retakes": null,
+    "overexposed_expected_retakes": null,
+    "occlusion_detector_supported": false
+  },
+  "robustness": {
+    "camera_disconnect_observed": null,
+    "camera_unavailable_observed": null,
+    "camera_recovered": null,
+    "camera_recovery_seconds": null,
+    "systemd_enabled": null,
+    "linger_enabled": null,
+    "reboot_completed": null,
+    "service_active_after_reboot": null,
+    "health_ready_after_reboot": null,
+    "reboot_ready_seconds": null
+  },
+  "privacy": {
+    "journal_window_start": null,
+    "journal_window_end": null,
+    "uuid_pattern_matches": null,
+    "survey_key_matches": null,
+    "health_answer_key_matches": null,
+    "image_payload_matches": null,
+    "persisted_sensitive_files": null,
+    "matching_lines_saved": false
+  },
+  "observed_summary": {
+    "catalog_products": null,
+    "normal_items": null,
+    "required_output_missing": null,
+    "privacy_violations": null,
+    "functional_failures": null
+  },
+  "samples": [],
+  "commands": [],
+  "failures": [],
+  "limitations": [
+    "G8 measures an internal cosmetic demonstration and does not establish medical or clinical performance.",
+    "No latency or memory service-level threshold has been approved; measured values are descriptive."
+  ],
+  "evidence_paths": {
+    "latency_csv": "outputs/g8/g8_latency.csv",
+    "quality_csv": "outputs/g8/g8_quality_samples.csv",
+    "restart_json": "outputs/g8/g8_restart.json",
+    "result": "outputs/g8/g8_result.json"
+  }
+}

@@ -1,0 +1,28 @@
+contract_version: g5-recommender-audit-1.0.0
+runtime_manifest: data/processed/catalog.runtime.json
+g4_manifest: data/processed/g4_input_contract_manifest.json
+policy: config/g5_recommender.yaml
+
+implementation:
+  contract: src/cosmetic/recommender/g5_contract.py
+  runtime_loader: src/cosmetic/recommender/sqlite_runtime.py
+  recommender: src/cosmetic/recommender/g5_recommender.py
+  shared_rules: src/cosmetic/recommender/rules.py
+  audit: src/cosmetic/recommender/g5_audit.py
+  audit_script: scripts/validate_g5_recommender.py
+
+fixtures:
+  normal: tests/fixtures/g4_input_normal.json
+  low_quality: tests/fixtures/g4_input_low_quality.json
+
+golden_product_ids:
+  normal_all:
+    - A000000161571
+    - A000000206874
+    - A000000145835
+  strict_serum:
+    - A000000147077
+    - A000000235580
+    - A000000251844
+
+output: data/processed/g5_recommendation_manifest.json

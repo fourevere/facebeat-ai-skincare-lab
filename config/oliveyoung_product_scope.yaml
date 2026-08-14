@@ -1,0 +1,109 @@
+version: 1
+policy_version: oliveyoung-product-scope-1.0.0
+
+# This policy is offline-only.  It deliberately lives outside oliveyoung.yaml
+# so a derived grouping experiment cannot change the immutable crawl job
+# fingerprint or reopen any network stage.
+inputs:
+  checkpoint: data/interim/oliveyoung_catalog/checkpoint_v2.json
+  details: data/interim/oliveyoung_catalog/product_details.jsonl
+  articles: data/interim/oliveyoung_catalog/product_articles.jsonl
+  decisions: data/external/oliveyoung_product_group_decisions_20260811.csv
+
+outputs:
+  rows: data/interim/oliveyoung_catalog/product_scope_rows.jsonl
+  runs: data/interim/oliveyoung_catalog/product_scope_runs.jsonl
+  review_csv: outputs/reports/oliveyoung_product_group_review.csv
+
+expected:
+  source_products: 1896
+  final_groups: 1638
+  multi_product_groups: 215
+  grouped_products: 473
+  reduction: 258
+  category_groups:
+    skin_toner: 276
+    essence_serum_ampoule: 624
+    cream: 531
+    lotion: 207
+
+categories:
+  skin_toner:
+    id: "1000001000100130001"
+    name: 스킨/토너
+  essence_serum_ampoule:
+    id: "100000100010014"
+    name: 에센스/세럼/앰플
+  cream:
+    id: "100000100010015"
+    name: 크림
+  lotion:
+    id: "100000100010016"
+    name: 로션
+
+grouping:
+  # Conservative automatic key.  DEAL is intentionally not stripped here;
+  # it is stripped only in the broad-vs-conservative human-review comparison.
+  quantity_pattern: '\d+(?:[.,]\d+)?\s*(?:ml|g|매|ea|개|장|매입|개입|p|입|병)'
+  promotion_pattern: '(?:기획|증정|한정|단독|올영단독|온라인단독|신상|특가|세일|대용량|본품|정품|리필|더블|듀오|트윈|세트|구성|패키지|企画)'
+  deal_pattern: '\b(?:1\s*\+\s*1|2\s*\+\s*1|원플러스원)\b'
+  leading_square_labels_pattern: '^\s*(?:\[[^\]]+\]\s*)+'
+  removable_parenthetical_pattern: '\([^)]*(?:{quantity}|기획|증정|리필|본품|화장솜|파우치|펌프)[^)]*\)'
+  non_word_pattern: '[^0-9a-z가-힣]+'
+
+bundle:
+  priority:
+    - cross_product_set
+    - option_variant
+    - non_cosmetic_gift
+    - same_product_bonus
+    - single
+  option_pattern: '(?:택\s*1|옵션\s*(?:택|선택)?|선택형|단품\s*/\s*기획)'
+  same_product_pattern: '(?:리필|1\s*\+\s*1|2\s*\+\s*1|더블|듀오|트윈|트리플|\d+\s*(?:개입|매입)|\*\s*\d+|기획|증정|세트|한정|단독)'
+  non_cosmetic_terms:
+    - 화장솜
+    - 펌프
+    - 파우치
+    - 쇼핑백
+    - 괄사
+    - 브러시
+    - 키링
+    - 거울
+    - 케이스
+    - 굿즈
+    - 스파츌라
+    - 장바구니
+    - 스티커
+  formulation_patterns:
+    크림: '아이\s*크림|크림'
+    앰플: '앰플'
+    세럼: '세럼'
+    마스크: '마스크|시트\s*팩|수면\s*팩|패치'
+    토너: '토너'
+    스킨: '스킨'
+    에센스: '에센스'
+    로션: '로션|에멀전'
+    미스트: '미스트'
+    패드: '패드'
+    젤: '젤(?!리)'
+    밤: '\b밤\b'
+    오일: '오일'
+    클렌저: '클렌징|클렌저|워시|\b폼\b'
+    선: '선크림|선세럼|선스틱'
+  allowed_formulations:
+    skin_toner: [토너, 스킨]
+    essence_serum_ampoule: [에센스, 세럼, 앰플]
+    cream: [크림, 젤, 밤]
+    lotion: [로션]
+
+components:
+  marker_pattern: '(?m)^\s*(?:[\*●■□▶]\s*\S|\[[^\]]{1,20}\]|[가-힣A-Za-z][가-힣A-Za-z0-9 ]{1,14}\s*[:：])'
+  water_token: 정제수
+  statuses: [single_block, split, ambiguous, missing]
+
+# The 37 review groups / 88 products were approved by the user on 2026-08-12.
+# The builder remains fail-closed unless that complete decisions CSV and these
+# exact post-decision counts agree.
+overrides:
+  merge_groups: {}
+  split_products: []

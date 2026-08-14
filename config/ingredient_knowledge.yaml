@@ -1,0 +1,228 @@
+# 성분 지식베이스 구축 설정
+#
+# 목적: 외부 성분 데이터를 하나의 지식베이스 JSONL로 합쳐 LLM 6축 라벨링 입력을 만든다.
+# 이 단계는 네트워크를 쓰지 않는다. 모든 입력은 로컬 파일이다.
+# 설계 근거는 docs/04_recommendation_design.md 3절.
+
+contract_version: ingredient-knowledge-v1
+
+sources:
+  # AI-Hub 스킨케어 성분-효능 추천 데이터. 효능 텍스트를 가진 유일한 출처다.
+  aihub_knowledge:
+    archive: "03.스킨케어_성분-효능_추천_데이터/3.개방데이터/1.데이터/Other/Other.zip.part0"
+    member: "메타데이터/지식성분데이터.xlsx"
+    sheet_index: 0
+    columns:
+      inci_name: 1        # B열 성분명(INCI)
+      korean_name: 2      # C열 한글명
+      chemical_props: 3   # D열 화학적물성
+      product_props: 4    # E열 제품적특성
+      origin: 5           # F열 원료출처
+      solubility: 6       # G열 용해도
+      efficacy: 9         # J열 효능
+    header_marker: 한글명
+
+  # 식약처 화장품 성분 사전. 표준명·동의어로 표기 정규화에 쓴다. 효능 정보는 없다.
+  mfds_dictionary:
+    path: "공공데이터/ingredient_components_original.csv"
+    encoding: utf-8-sig
+    columns:
+      korean_name: INGR_KOR_NAME
+      english_name: INGR_ENG_NAME
+      cas_no: CAS_NO
+      synonym: INGR_SYNONYM
+
+  # 식약처 사용제한 원료. 금지/제한 성분 안전 플래그용이다.
+  mfds_restricted:
+    path: "공공데이터/restricted_ingredients_original.csv"
+    encoding: utf-8-sig
+    columns:
+      regulate_type: REGULATE_TYPE
+      standard_name: INGR_STD_NAME
+      synonym: INGR_SYNONYM
+      limit_condition: LIMIT_COND
+
+  # 수집한 올리브영 전성분. 실제 등장 빈도를 계산해 라벨링 우선순위를 정한다.
+  catalog_articles:
+    path: "data/interim/oliveyoung_catalog/product_articles.jsonl"
+    field: ingredients_raw
+
+output:
+  knowledge_base: "data/interim/ingredient_knowledge/knowledge_base.jsonl"
+  frequency_report: "data/interim/ingredient_knowledge/catalog_frequency.jsonl"
+
+# 6축. 팀원 진단 모델이 3축만 주더라도 나머지는 테이블에 보존해 두면
+# 나중에 축을 추가할 때 재라벨링이 필요 없다. AI-Hub 라벨 카테고리와 정렬했다.
+axes:
+  - key: oiliness
+    label: 지성/건성
+    aihub_category: 과각질_악건성
+    bidirectional: true      # -1=건성에 적합, +1=지성에 적합
+    used_by_rule_engine: true
+  - key: redness
+    label: 붉어짐(홍조)
+    aihub_category: 붉어짐(홍조)
+    bidirectional: false     # -1=악화, +1=완화
+    used_by_rule_engine: true
+  - key: acne
+    label: 여드름
+    aihub_category: 여드름_뾰루지
+    bidirectional: false
+    used_by_rule_engine: true
+  - key: sensitivity
+    label: 민감성
+    aihub_category: 민감성(트러블_자극감)
+    bidirectional: false
+    used_by_rule_engine: false
+  - key: pore
+    label: 모공
+    aihub_category: 모공
+    bidirectional: false
+    used_by_rule_engine: false
+  - key: pigment
+    label: 색소침착
+    aihub_category: 미백(색소침착_기미_칙칙함)
+    bidirectional: false
+    used_by_rule_engine: false
+  # aging 은 측정 축이 아니라 나이 사전확률로 가중한다. 얼굴 나이 추정 모델이
+  # 없으면 고정 가중치를 쓰고, 생기면 f(age)로 바꾼다. 추정 나이는 사용자에게
+  # 표시하지 않고 내부 가중치로만 쓴다.
+  - key: aging
+    label: 주름/탄력
+    aihub_category: null
+    bidirectional: false
+    used_by_rule_engine: true
+    weighted_by: age_prior
+
+# 성분 역할. 기제/방부/점증제는 축 점수를 0으로 강제해
+# "방부제가 여드름 유효성분으로 잡히는" 오류를 막는다.
+roles:
+  - active       # 유효성분
+  - base         # 기제·용매
+  - preservative # 방부제
+  - thickener    # 점증제·안정화제
+  - fragrance    # 향료·정유
+  - colorant     # 착색제
+  - unknown
+
+normalization:
+  # 전성분 토큰화. "1,2-헥산다이올"이 쉼표로 잘리지 않도록 숫자 조각을 재결합한다.
+  split_pattern: "[,\n·]"
+  rejoin_numeric_prefix: true
+  strip_parentheses: true
+  strip_whitespace: true
+  min_token_length: 2
+  max_token_length: 40
+  # 접미어 매칭은 사용하지 않는다.
+  #
+  # 처음에는 세라마이드엔피 -> 세라마이드 처럼 접두사가 같으면 모성분으로 접으려 했으나
+  # 잘못된 정규화였다. 세라마이드엔피(Ceramide NP)·에이피(AP)·이오피(EOP)·엔에스(NS)는
+  # 각각 별도로 등재된 표준 성분이고, 접으면 서로 다른 성분이 한 덩어리가 된다.
+  #
+  # 더 나쁜 부작용도 있었다. resolve_alias 가 세라마이드엔피를 "매칭됨"으로 처리해
+  # 미매칭 리포트에서 제외했는데, 정작 그 키의 지식 항목은 없어서 628개 제품에 쓰이는
+  # 성분이 라벨링 대상 목록에서 통째로 사라졌다.
+  #
+  # 표기 변형은 접두사 추측이 아니라 식약처 동의어 사전으로 매핑한다(후속 작업).
+  suffix_fallback: false
+  suffix_min_stem_length: 4
+
+  # 구분자 확장 (2026-08-12)
+  #
+  # 같은 필드에 여러 표기 관행이 섞여 있다. 2026-08-12 기계 감사 1,894건 기준:
+  #   comma 1,546 · comma+newline 260 · space 47 · single_token 1 · newline 12 · at 13
+  #   at+comma 1 · at+comma+newline 1 · empty_bracket 1
+  #   empty_bracket+newline 3 · empty 9
+  #
+  # @ 와 [] 는 성분명 안에 우연히 들어갈 수 있으므로 **반복될 때만** 구분자로 본다.
+  # 1회만 나오면 성분명의 일부로 남긴다. 쉼표·개행·· 는 모호하지 않으므로 이 임계를
+  # 적용하지 않고 1회만 나와도 구분자다.
+  delimiter_tokens: ["@", "[]"]
+  delimiter_min_repeat: 2
+
+  # 공백 구분 목록은 split(" ") 하면 안 된다. `세테아릴 올리베이트`는 한 성분이고
+  # `실리카 페녹시에탄올`은 두 성분이라 문자열만 봐서는 경계를 알 수 없다.
+  # 전달받은 vocabulary 로 longest-match 하고, 맞지 않는 조각은 추측하지 않는다.
+  #
+  # max_unmatched_run_for_token: 미매칭 단어가 확정된 성분 사이에 **한 개**만 있으면
+  # 경계가 결정되므로 토큰으로 인정한다(예: 포타슘알룸). 연속 2개 이상이면 제품명이나
+  # 안내문일 가능성이 높아 unresolved_fragments 에 보존만 하고 토큰으로 만들지 않는다.
+  space_segmentation:
+    enabled: true
+    max_unmatched_run_for_token: 1
+  max_words_per_name: 4
+
+  # 수집 원문에서 실제 확인된 철자·구두점 오류만 whole-token으로 교정한다.
+  # 부분 문자열이나 편집거리 자동교정은 금지한다. 우변은 모두 현재 식약처
+  # 표준명/동의어 vocabulary에 정확히 존재해야 하며, 없으면 코드가 적용하지 않는다.
+  exact_spelling_repairs:
+    "페룰릭애시드": "페룰릭애씨드"
+    "글루코락톤": "글루코노락톤"
+    "글루코놀락톤": "글루코노락톤"
+    "리날롤": "리날룰"
+    "1,2-헥산디올": "1,2-헥산다이올"
+    "3-0-에틸아스코빅애씨드": "3-O-에틸아스코빅애씨드"
+    "폴리그리세릴-3 메틸글루코오스다이스테아레이트": "폴리글리세릴-3메틸글루코오스다이스테아레이트"
+    "소둠폴리아크릴로일다이메틸 타우레이트": "소듐폴리아크릴로일다이메틸타우레이트"
+    "칸디다 봄비콜라/클로코오스/메틸레이프씨데이트발효물": "칸디다봄비콜라/글루코오스/메틸레이프씨데이트발효물"
+    "아시아코사이드": "아시아티코사이드"
+    "C12 14알케스-12": "C12-14알케스-12"
+    "알파알부틴": "알파-알부틴"
+    "**알파알부틴": "알파-알부틴"
+    "코코 카프릴레이트 카프레이트": "코코-카프릴레이트/카프레이트"
+    "암모늄아크릴로일다이메틸타우레이트 브이피코폴리머": "암모늄아크릴로일다이메틸타우레이트/브이피코폴리머"
+    "베타 글루칸": "베타-글루칸"
+    "폴 리그리세릴-10라우레이트": "폴리글리세릴-10라우레이트"
+
+  # 성분이 아닌 줄. 범용 ASCII/별표 규칙은 실제 성분 조각(`3-O-`, `*레티놀`)을
+  # 삭제하므로 사용하지 않는다. 구체적인 구성품/설명문/제품 제목만 기록 후 제거한다.
+  header_patterns:
+    - '^\[[^\]]+\]$'
+    - '^\*+\s*(?:표시|분사제|원료|참고|주의)\s*[:：]'
+    - '^[*+]+\s*표시\s*[:：].*$'
+    - '^[*+]+\s*[:：]\s*식물\s+유래\s+향\s*$'
+    - '^※\s*(?:자연|식물)\s*유래\s*$'
+    - '^자체에\s+원래\s+포함된\s+성분\s*$'
+    - '(?i)^\[?ILN\d+\]?\s*\*?$'
+    - '^\*+\s*(?:RetinART|이온\s+히알루(?:TM|™)?|보르피린(?:TM|™)?|PDRN|피디알엔)\s*[:：]?\s*$'
+    - '^\*+\s*(?::\s*.+|(?:특허성분|독자성분)\s*[:：].*)$'
+    - '^독자성분\s*[:：].*$'
+    - '^\*+\s*ID\s+Booster\s+Liposome(?:TM|™)?\s*$'
+    - '^히아루론산\s+총량\s+[\d,.]+\s*ppm\*?$'
+    - '^복합체\s+함유\s*$'
+    - '^\*?\s*(?:토너|크림|세럼|앰플|로션|에센스|본품|증정품)\s*$'
+    - '(?i)^[A-Z0-9][A-Z0-9 ._/-]{3,}\b(?:FACE|EYE|VITAMIN|HYDRATING|TONIC|CREAM|SERUM|AMPOULE|LOTION)\b.*$'
+
+  # 구성품 라벨이 첫 성분과 같은 줄에 붙는 경우가 있다: `[토너] 정제수, ...`
+  # 줄 단위 header 만 걷어내면 `[토너]`가 성분으로 남아 점수에 들어간다.
+  inline_bracket_label: true
+
+  # 성분 앞뒤 각주(`*레티놀`, `리모넨++`) 및 뒤쪽 농도/코드 주석은
+  # 각주를 제거한 이름이 식약처 사전에 정확히 존재할 때만 벗긴다.
+  # 표준 성분명 자체의 괄호(예: 적색104호의(1))는 보존한다.
+
+  # 마지막 성분 뒤에 공백 하나로 이어 붙는 안내문. 분리로는 떼어낼 수 없어
+  # 문구를 인식해야 한다. 제거한 텍스트는 dropped_disclaimers 에 남긴다.
+  disclaimer_markers:
+    - 제공된 성분은
+    - 최신정보는
+    - 제품 포장
+    - 제품 패키지에 포함된 성분 목록을
+    - 성분 목록은 변경되거나
+    - 변경될 수 있습니다
+    - 고객관리지원팀
+    - 고객상담실
+    - '*아이소이에서 사용하는 에탄올은'
+    - '* 레티놀 함량'
+    - '*3X RETINOL COMPLEX'
+    - '* 원료 고유의 색 함유로'
+    - 제품에는 이상이 없습니다
+    - '*아렌시아 레드 스무디 밀크 컴플렉스'
+    - '*7 Cera Complex'
+
+# 추천 영향 기준의 성분 검수 큐. 빈도는 효능 근거가 아니다. 완전 파싱 상품에서
+# 반복 노출되거나 전성분 앞쪽에 반복 등장해, 잘못 라벨링했을 때 여러 추천을 바꿀
+# 가능성이 있는 미라벨 성분을 먼저 사람이 조사하기 위한 운영 임계값이다.
+priority_review:
+  min_products: 20
+  min_position_weighted_exposure: 8.0

@@ -1,0 +1,40 @@
+# G7 trusted Jetson wrapper quality policy.
+#
+# These thresholds are deliberately simple internal-demo defaults.  They have
+# not been calibrated against a labelled camera dataset and must not be
+# described as clinical, diagnostic, or production-quality measurements.
+contract_version: photo-quality-runtime-1.0.0
+policy_version: photo-quality-input-1.0.0
+calibration_status: uncalibrated_internal_demo
+
+# The quality evaluator receives the same five BGR frames, natural full-face
+# crops, bounding boxes, and alignment statuses that feed the team models.
+required_frames: 5
+min_face_area_ratio: 0.08
+max_face_center_offset_ratio: 0.25
+
+# Blur is measured on each grayscale full-face crop using a small discrete
+# Laplacian.  Exposure metrics use the same grayscale crop on the 0..255 scale.
+min_laplacian_variance: 80.0
+min_mean_luminance: 45.0
+max_mean_luminance: 210.0
+dark_luminance_threshold: 20
+bright_luminance_threshold: 235
+max_dark_clip_fraction: 0.30
+max_bright_clip_fraction: 0.30
+
+# Every frame must pass.  The binary value intentionally leaves no averaged
+# score that could hide one bad frame behind four good frames.
+pass_score: 1.0
+retake_score: 0.0
+
+# Stable output ordering; every value is an existing G4 PhotoQualityReason.
+reason_order:
+  - blur
+  - underexposed
+  - overexposed
+  - face_too_small
+  - face_not_centered
+  - occluded
+  - unaligned
+  - insufficient_frames

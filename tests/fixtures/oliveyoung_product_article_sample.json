@@ -1,0 +1,28 @@
+{
+  "data": {
+    "articleInfoList": [
+      {
+        "title": "화장품",
+        "items": [
+          {"title": "내용물의 용량 또는 중량", "content": "200 ml"},
+          {"title": "제품 주요 사양", "content": "모든 피부용"},
+          {"title": "사용방법", "content": "세안 후 적당량을 바릅니다."},
+          {
+            "title": "화장품법에 따라 기재해야 하는 모든 성분",
+            "content": "정제수, <strong>글리세린</strong>, 판테놀"
+          },
+          {
+            "title": "기능성 화장품 식품의약품안전처 심사필 여부",
+            "content": "해당사항 없음"
+          },
+          {"title": "사용할 때의 주의사항", "content": "이상 증상이 있으면 사용을 중지합니다."}
+        ]
+      }
+    ],
+    "certifications": []
+  },
+  "status": "SUCCESS",
+  "code": 200,
+  "message": "성공",
+  "isSuccess": true
+}

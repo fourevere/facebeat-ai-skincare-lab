@@ -1,0 +1,1 @@
+contract_version,recorded_at,run_id,scenario,cold_or_warm,iteration,status,http_status,e2e_ms,model_load_and_warm_ms,capture_quality_ms,acne_ms,dry_oily_ms,recommendation_ms,gemma_total_ms,gemma_eval_count,gemma_eval_duration_ns,gemma_tokens_per_second,fallback_used,item_count,system_ram_used_mb,runtime_rss_mb,ollama_rss_mb

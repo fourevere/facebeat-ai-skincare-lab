@@ -1,0 +1,55 @@
+contract_version: tensorrt-build-policy-1.0.0
+
+# Engine은 이 저장소/PC에서 만들지 않는다. 아래 target과 일치하는 실제 Jetson에서
+# 생성하고 outputs/tensorrt의 device-local receipt로 그 결과를 고정한다.
+target:
+  architecture: aarch64
+  model_contains: NVIDIA Jetson Orin Nano
+  gpu_compute_capability: "8.7"
+  l4t_contains: "R36 (release), REVISION: 5.0"
+  cuda_version_prefix: "12.6"
+  tensorrt_version_contains: "TensorRT v100300"
+  trtexec: /usr/src/tensorrt/bin/trtexec
+  onnx_parser_library: /usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10.3.0
+
+models:
+  acne:
+    action: verify_existing
+    engine: runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+    engine_sha256: 01ee414d58571afef26e841718d8c6b0d027197f49c7cbe99a13b468939b21e1
+    input_name: images
+    warmup_shape: 1x3x224x224
+    receipt: outputs/tensorrt/receipts/acne.json
+
+  facebeat:
+    action: build_fp16
+    static_input: true
+    onnx: lumi/models/facebeat_yolo26s_best.onnx
+    onnx_sha256: af171dd5a1185da662bcd403da3daf995e44c68030cf54cd49f99123ed64a372
+    metadata: lumi/models/facebeat_yolo26s_best.onnx.metadata.json
+    metadata_sha256: 4d5b53ac65190dcb2a8c9298b1ead103150cd01b6c466da921a34689a72aa477
+    engine: outputs/tensorrt/engines/facebeat_yolo26s_best_sm87_trt103_fp16.engine
+    receipt: outputs/tensorrt/receipts/facebeat.json
+    input_name: images
+    fp16_atol: 0.005
+    fp16_rtol: 0.01
+    profile:
+      min: 1x3x224x224
+      opt: 1x3x224x224
+      max: 1x3x224x224
+
+  dry_oily:
+    action: build_fp16
+    onnx: lumi/models/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.onnx
+    onnx_sha256: 59c0cca61000520796eae72fc9c6ae567fe8163f224bdc965c656336a76a37a3
+    metadata: lumi/models/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.onnx.metadata.json
+    metadata_sha256: 011a73a6038051aa3f133fe67a071387b436de4be1c528b43fccad0d60a1e51e
+    engine: outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
+    receipt: outputs/tensorrt/receipts/dry_oily.json
+    input_name: images
+    fp16_atol: 0.005
+    fp16_rtol: 0.01
+    profile:
+      min: 1x3x224x224
+      opt: 5x3x224x224
+      max: 5x3x224x224

@@ -1,0 +1,1138 @@
+{
+  "contract_version": "skin-profile-fixture-v1",
+  "generated_from": "cosmetic.recommender.fixtures",
+  "level_values": {
+    "low": 0.1,
+    "mid": 0.5,
+    "high": 0.9
+  },
+  "cases": [
+    {
+      "case_id": "O1_A1_P1",
+      "levels": {
+        "oiliness": "low",
+        "acne": "low",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.1,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A1_P2",
+      "levels": {
+        "oiliness": "low",
+        "acne": "low",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.1,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A1_P3",
+      "levels": {
+        "oiliness": "low",
+        "acne": "low",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.1,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란",
+          "알부틴",
+          "트라넥사믹애씨드"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A2_P1",
+      "levels": {
+        "oiliness": "low",
+        "acne": "mid",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.5,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A2_P2",
+      "levels": {
+        "oiliness": "low",
+        "acne": "mid",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A2_P3",
+      "levels": {
+        "oiliness": "low",
+        "acne": "mid",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.5,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란",
+          "알부틴",
+          "트라넥사믹애씨드"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A3_P1",
+      "levels": {
+        "oiliness": "low",
+        "acne": "high",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.9,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란",
+          "약모밀추출물",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A3_P2",
+      "levels": {
+        "oiliness": "low",
+        "acne": "high",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.9,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란",
+          "약모밀추출물",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O1_A3_P3",
+      "levels": {
+        "oiliness": "low",
+        "acne": "high",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.1,
+        "acne": 0.9,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "세라마이드엔피",
+          "스쿠알란",
+          "알부틴",
+          "약모밀추출물",
+          "트라넥사믹애씨드",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [
+          "살리실릭애씨드"
+        ],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A1_P1",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "low",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.1,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A1_P2",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "low",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.1,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A1_P3",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "low",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.1,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "알부틴",
+          "트라넥사믹애씨드"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A2_P1",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "mid",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A2_P2",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "mid",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A2_P3",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "mid",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "알부틴",
+          "트라넥사믹애씨드"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A3_P1",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "high",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.9,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A3_P2",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "high",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.9,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O2_A3_P3",
+      "levels": {
+        "oiliness": "mid",
+        "acne": "high",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.9,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "알부틴",
+          "트라넥사믹애씨드",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A1_P1",
+      "levels": {
+        "oiliness": "high",
+        "acne": "low",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.1,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "징크피씨에이"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A1_P2",
+      "levels": {
+        "oiliness": "high",
+        "acne": "low",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.1,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "징크피씨에이"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A1_P3",
+      "levels": {
+        "oiliness": "high",
+        "acne": "low",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.1,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "알부틴",
+          "징크피씨에이",
+          "트라넥사믹애씨드"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A2_P1",
+      "levels": {
+        "oiliness": "high",
+        "acne": "mid",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.5,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "징크피씨에이"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A2_P2",
+      "levels": {
+        "oiliness": "high",
+        "acne": "mid",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "징크피씨에이"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A2_P3",
+      "levels": {
+        "oiliness": "high",
+        "acne": "mid",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.5,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "알부틴",
+          "징크피씨에이",
+          "트라넥사믹애씨드"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A3_P1",
+      "levels": {
+        "oiliness": "high",
+        "acne": "high",
+        "pigment": "low"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.9,
+        "pigment": 0.1,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "징크피씨에이",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A3_P2",
+      "levels": {
+        "oiliness": "high",
+        "acne": "high",
+        "pigment": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.9,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "징크피씨에이",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "O3_A3_P3",
+      "levels": {
+        "oiliness": "high",
+        "acne": "high",
+        "pigment": "high"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.9,
+        "acne": 0.9,
+        "pigment": 0.9,
+        "redness": null,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "살리실릭애씨드",
+          "알부틴",
+          "징크피씨에이",
+          "트라넥사믹애씨드",
+          "티트리잎추출물"
+        ],
+        "avoid_ingredients": [],
+        "top3_distinct_products": true,
+        "top3_distinct_brands": true,
+        "price_tiers_distinct": true
+      },
+      "human_review": "pending"
+    }
+  ],
+  "optional_axis_cases": [
+    {
+      "case_id": "AXIS_wrinkle_low",
+      "levels": {
+        "wrinkle": "low",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": 0.1,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "AXIS_wrinkle_mid",
+      "levels": {
+        "wrinkle": "mid",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": 0.5,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "AXIS_wrinkle_high",
+      "levels": {
+        "wrinkle": "high",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": null,
+        "wrinkle": 0.9,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "아데노신",
+          "팔미토일펜타펩타이드-4"
+        ],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "AXIS_redness_low",
+      "levels": {
+        "redness": "low",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": 0.1,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "AXIS_redness_mid",
+      "levels": {
+        "redness": "mid",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": 0.5,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "AXIS_redness_high",
+      "levels": {
+        "redness": "high",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": 0.9,
+        "wrinkle": null,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "마데카소사이드",
+          "병풀추출물"
+        ],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    },
+    {
+      "case_id": "AXIS_wrinkle_redness_both_high",
+      "levels": {
+        "wrinkle": "high",
+        "redness": "high",
+        "others": "mid"
+      },
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00Z",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "redness": 0.9,
+        "wrinkle": 0.9,
+        "pore": null
+      },
+      "expected_properties": {
+        "prefer_ingredients": [
+          "마데카소사이드"
+        ],
+        "avoid_ingredients": []
+      },
+      "human_review": "pending"
+    }
+  ],
+  "edge_cases": [
+    {
+      "case_id": "EDGE_out_of_range",
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00+00:00",
+        "image_quality": 0.9,
+        "oiliness": 1.5,
+        "acne": 0.5,
+        "pigment": 0.5
+      },
+      "expect": "reject"
+    },
+    {
+      "case_id": "EDGE_negative",
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00+00:00",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": -0.1,
+        "pigment": 0.5
+      },
+      "expect": "reject"
+    },
+    {
+      "case_id": "EDGE_missing_axis",
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00+00:00",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "pigment": 0.5
+      },
+      "expect": "reject"
+    },
+    {
+      "case_id": "EDGE_unknown_field",
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00+00:00",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "acne_scoree": 0.5
+      },
+      "expect": "reject"
+    },
+    {
+      "case_id": "EDGE_low_quality",
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00+00:00",
+        "image_quality": 0.4,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5
+      },
+      "expect": "retake"
+    },
+    {
+      "case_id": "EDGE_optional_axes",
+      "input": {
+        "schema_version": "1.0",
+        "model_version": "synthetic-fixture-1.0",
+        "captured_at": "2026-01-01T00:00:00+00:00",
+        "image_quality": 0.9,
+        "oiliness": 0.5,
+        "acne": 0.5,
+        "pigment": 0.5,
+        "pore": 0.7,
+        "redness": 0.2
+      },
+      "expect": "accept"
+    }
+  ]
+}

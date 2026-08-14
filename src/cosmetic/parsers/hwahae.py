@@ -1,0 +1,2 @@
+"""Hwahae offline parser stub."""
+

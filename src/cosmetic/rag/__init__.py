@@ -1,0 +1,2 @@
+"""Recommendation explanation RAG package."""
+

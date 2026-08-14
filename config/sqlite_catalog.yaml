@@ -1,0 +1,28 @@
+contract_version: sqlite-catalog-policy-v1
+
+inputs:
+  products_parquet: data/processed/products.parquet
+  products_manifest: data/processed/products.manifest.json
+  frozen_labels: data/processed/ingredient_labels_g25.jsonl
+  identity_csv: data/processed/ingredient_identity.csv
+  survey: config/survey.yaml
+  recommender: config/recommender.yaml
+  g25_freeze_manifest: data/processed/ingredient_g25_freeze_manifest.json
+
+outputs:
+  database: data/processed/catalog.sqlite
+  runtime_manifest: data/processed/catalog.runtime.json
+
+build_environment:
+  python_version: "3.11.9"
+  sqlite_version: "3.45.1"
+
+sqlite:
+  application_id: 1129272147
+  user_version: 1
+  page_size: 4096
+  encoding: UTF-8
+
+reproduction_command: >-
+  .venv/Scripts/python.exe -B -X utf8 scripts/build_sqlite_catalog.py
+  --project-root . --write

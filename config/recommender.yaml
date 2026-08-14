@@ -1,0 +1,61 @@
+# 룰 엔진 파라미터
+#
+# 이 값들은 27+7 케이스 결과표를 사람이 보면서 조정하게 된다. 코드가 아니라 여기 있는
+# 이유가 그것이다. 초기값은 근거 있는 추정이지 정답이 아니다.
+#
+# 설계 근거: docs/04_recommendation_design.md 4절
+
+contract_version: recommender-v1
+
+# 전성분은 함량 순으로 표기되지만, 1% 이하 성분과 착향제는 순서와 무관하게 적을 수 있다
+# (화장품 표시 규정). 따라서 순서를 농도로 환산하지 않고 구간 가중치만 준다.
+# 뒤쪽일수록 순서 신뢰도가 낮으므로 0으로 만들지 않고 낮은 값으로 평탄화한다.
+position_weights:
+  - {max_index: 5, weight: 1.0}
+  - {max_index: 10, weight: 0.7}
+  - {max_index: 20, weight: 0.4}
+  - {max_index: null, weight: 0.2}
+
+# 기획세트는 여러 제품의 전성분이 합쳐져 성분 수가 많아지고, 그만큼 점수가 누적된다.
+# sqrt 로 완만하게 눌러 성분 수가 많다는 이유만으로 상위를 독식하지 못하게 한다.
+#   none  = 보정 없음
+#   sqrt  = 점수 / sqrt(라벨된 성분 수)
+#   count = 점수 / 라벨된 성분 수   (과보정 경향)
+score_normalization: sqrt
+
+# 나이 추정 모델이 없거나 wrinkle 이 측정되지 않을 때 aging 축에 쓰는 기본 가중치.
+#
+# 0.0 이어야 한다. "측정하지 않은 축은 가중치 0"이 SkinProfile 의 원칙이고
+# redness·pore 가 이미 그렇게 동작한다. aging 만 0.3 을 주면 주름을 재지 않았을 뿐인
+# 사용자가 "중간 정도 주름 있음"으로 취급돼, 항노화 성분이 근거 없이 순위를 올린다.
+# 실측(2026-08-11): 0.3 → 0.0 으로 34케이스 중 13케이스의 1위가 바뀌었다.
+#   docs/16 3.1절, docs/04 4.2절
+#
+# 나이 추정 모델이 실제로 붙으면 그 출력을 이 자리가 아니라 wrinkle 로 넣는다.
+default_age_prior: 0.0
+
+output:
+  top_n_per_category: 3
+  # 크림과 로션은 같은 보습 단계라 하나로 묶는다. 지성이면 로션, 건성이면 크림이
+  # 자연스럽게 상위로 올라오므로 합치는 편이 개인화가 잘 된다.
+  category_groups:
+    toner: [스킨/토너]
+    serum: [에센스/세럼/앰플]
+    moisturizer: [크림, 로션]
+  # 27가지 프로파일뿐이라 그대로 두면 상위권이 고정된다. 가격대를 나눠 뽑아 다양성을
+  # 확보하고, 사용자에게도 "저렴한 것 / 무난한 것 / 좋은 것" 구도가 이해하기 쉽다.
+  price_tier_quantiles: [0.33, 0.66]
+  max_per_brand: 1
+
+# 필터 통과 후 후보가 모자랄 때. 안전 제외는 어떤 경우에도 완화하지 않는다.
+relaxation:
+  min_candidates_for_price_spread: 10
+  min_candidates_for_brand_limit: 6
+  min_candidates: 3
+  budget_relax_ratio: 1.2
+
+# 라벨되지 않은 성분이 많은 제품은 점수 근거가 얇다. 그 비율을 신뢰도로 환산해
+# 결과에 함께 반환한다.
+confidence:
+  min_labeled_ratio_for_full: 0.6
+  warn_below: 0.3

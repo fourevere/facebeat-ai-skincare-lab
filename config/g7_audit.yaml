@@ -1,0 +1,57 @@
+contract_version: g7-runtime-audit-1.0.0
+
+inputs:
+  g3_manifest: data/processed/catalog.runtime.json
+  g4_manifest: data/processed/g4_input_contract_manifest.json
+  g5_manifest: data/processed/g5_recommendation_manifest.json
+  g6_manifest: data/processed/g6_explanation_manifest.json
+  g4_audit_policy: config/g4_input_audit.yaml
+  g5_audit_policy: config/g5_audit.yaml
+  g6_audit_policy: config/g6_audit.yaml
+  runtime_policy: config/jetson_runtime.yaml
+  photo_adapter_policy: config/photo_adapter.yaml
+  survey_policy: config/survey_contract_v2.yaml
+  project_metadata: pyproject.toml
+  photo_quality_policy: config/photo_quality.yaml
+  g5_policy: config/g5_recommender.yaml
+  explanation_policy: config/explanation.yaml
+  requirements: requirements-jetson.txt
+  bundle_policy: config/jetson_bundle.yaml
+  deployment_readme: deploy/jetson/README.md
+
+implementation:
+  python_compat: src/cosmetic/common/compat.py
+  domain_catalog: src/cosmetic/recommender/catalog.py
+  domain_rules: src/cosmetic/recommender/rules.py
+  input_contract: src/cosmetic/recommender/input_contract.py
+  input_adapter: src/cosmetic/recommender/input_adapter.py
+  domain_schema: src/cosmetic/recommender/schema.py
+  g5_contract: src/cosmetic/recommender/g5_contract.py
+  g5_recommender: src/cosmetic/recommender/g5_recommender.py
+  sqlite_runtime: src/cosmetic/recommender/sqlite_runtime.py
+  explanation_schema: src/cosmetic/rag/schema.py
+  explanation_grounding: src/cosmetic/rag/grounding.py
+  explanation_generate: src/cosmetic/rag/generate.py
+  explanation_response: src/cosmetic/rag/response.py
+  explanation_service: src/cosmetic/rag/service.py
+  camera: src/cosmetic/runtime/camera.py
+  quality: src/cosmetic/runtime/quality.py
+  photo_wrapper: src/cosmetic/runtime/photo_wrapper.py
+  jetson_backend: src/cosmetic/runtime/jetson_backend.py
+  fake_backend: src/cosmetic/runtime/fake_backend.py
+  pipeline: src/cosmetic/runtime/pipeline.py
+  server: src/cosmetic/runtime/server.py
+  web_contracts: src/cosmetic/web/contracts.py
+  web_app: src/cosmetic/web/app.py
+  web_template: src/cosmetic/web/templates/index.html
+  web_css: src/cosmetic/web/static/app.css
+  web_js: src/cosmetic/web/static/app.js
+  audit: src/cosmetic/runtime/audit.py
+  audit_script: scripts/validate_g7_runtime.py
+  bundle_builder: scripts/build_jetson_bundle.py
+  installer: deploy/jetson/install_runtime.sh
+  launcher: deploy/jetson/run_runtime.sh
+  systemd_unit: deploy/jetson/cosmetic-g7.service
+  bundle_verifier: deploy/jetson/verify_bundle.py
+
+output: data/processed/g7_runtime_manifest.json

@@ -1,0 +1,14 @@
+{
+  "contract_version": "g8-restart-result-1.0.0",
+  "prepared_at": null,
+  "verified_at": null,
+  "boot_id_before_sha256": null,
+  "boot_id_after_sha256": null,
+  "boot_id_changed": null,
+  "systemd_enabled": null,
+  "linger_enabled": null,
+  "reboot_completed": null,
+  "service_active_after_reboot": null,
+  "health_ready_after_reboot": null,
+  "ready_seconds": null
+}

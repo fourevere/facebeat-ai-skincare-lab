@@ -1,0 +1,1 @@
+contract_version,recorded_at,sample_id,condition,repeat_index,frame_count,expected_status,observed_status,reasons,face_area_ratio_min,face_center_offset_ratio_max,laplacian_variance_min,mean_luminance_min,mean_luminance_max,dark_clip_fraction_max,bright_clip_fraction_max,passed

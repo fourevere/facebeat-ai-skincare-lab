@@ -1,0 +1,10 @@
+contract_version: ollama-explanation-policy-1.1.0
+endpoint: http://127.0.0.1:11434/api/chat
+model: gemma3:4b
+timeout_seconds: 20.0
+retries: 1
+temperature: 0
+num_ctx: 2048
+keep_alive: 5m
+max_evidence_per_product: 1
+template_ids: [evidence_brief_with_limit_v1]

@@ -1,0 +1,65 @@
+# G4 사진 입력 adapter 계약
+#
+# 팀 모델 코드와 추천 로직은 이 계약의 raw/wrapper 경계로 분리한다. G7 내부 시연은
+# 동일 Jetson의 단일 Python 프로세스에서 작은 모듈로 연결하며, 외부 공개 입력은 설문뿐이다.
+# 이 파일은 모델을 다시 학습하거나 로드하지 않고, 전달된 JSON이 사용자가 승인한
+# producer와 artifact에서 왔는지를 검사하는 allowlist다.
+
+contract_version: photo-adapter-1.0.0
+wire_contract_version: jetson-photo-input-v1
+raw_schema_version: "1.0"
+source: jetson_photo_analysis
+# 아래 digest는 producer/preprocess/acne/dry_oily SHA map의 key-sorted compact
+# JSON SHA-256이다. 파일 하나가 바뀌면 같은 model_version을 재사용할 수 없다.
+model_version: sha256:8d7b6f875653706723581d3a391f9493e1e4d1a91b3b344ea2834a770a98d177
+
+producer:
+  name: photo_producer.py
+  sha256: 0d5d07498f045dbc489f69e5bb8db5c2cd5da98e07ca0b9bf15a9dcdb38f99f0
+
+preprocess:
+  name: skin_fullface_preprocess.py
+  sha256: 8f4ad1b7614322b4663ffa769fdadee8b71b36649fd36960ed2ea005b6182029
+  input_preprocessing: mediapipe_eye_alignment_natural_fullface_square_crop
+
+models:
+  acne:
+    name: acne_lds_fold0_fp16.engine
+    sha256: 01ee414d58571afef26e841718d8c6b0d027197f49c7cbe99a13b468939b21e1
+  dry_oily:
+    name: skin_type_resnet50_sm87_trt103_fp16.engine
+    sha256: 55359d1d3c2092307d3103814b99d40051f5efbaa8a2c123e7ce02518508b220
+
+# 이 값은 피지량이나 피부 타입 강도의 보정값이 아니라 dry/oily 이진 모델의
+# oily class probability를 그대로 보존한 내부 데모 proxy다.
+oiliness:
+  mapping_version: oily-probability-proxy-1.0.0
+  source: photo.dry_oily.oily_probability
+
+# 현재 raw producer에는 blur·노출을 측정한 독립 품질값이 없다. 따라서 adapter가
+# classifier confidence나 capture 상태에서 품질을 만들지 않는다. trusted Jetson wrapper가
+# 별도 품질 평가 결과를 이 계약에 넣어야 하며, 누락되면 fail-closed한다.
+quality:
+  policy_version: photo-quality-input-1.0.0
+  required_frames: 5
+  threshold: 0.6
+  allowed_reasons:
+    - blur
+    - underexposed
+    - overexposed
+    - face_too_small
+    - face_not_centered
+    - occluded
+    - unaligned
+    - insufficient_frames
+
+# Grade 0의 원래 설명이 Mild이고 acne_count도 최소 1이므로 grade/3은 금지한다.
+# 아래 값은 내부 데모용 순서 보존 변환이며 임상 보정값이 아니다.
+acne:
+  mapping_version: acne-grade-demo-1.0.0
+  probability_tolerance: 0.001
+  grades:
+    0: {name: Grade 0, description: Mild, score: 0.25}
+    1: {name: Grade 1, description: Moderate, score: 0.50}
+    2: {name: Grade 2, description: Severe, score: 0.75}
+    3: {name: Grade 3, description: Very Severe, score: 1.00}

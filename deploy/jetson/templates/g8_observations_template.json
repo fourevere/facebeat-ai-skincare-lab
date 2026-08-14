@@ -1,0 +1,29 @@
+{
+  "contract_version": "g8-observations-1.0.0",
+  "source_commit": null,
+  "verified_at": null,
+  "source": {
+    "bundle_filename": "cosmetic_g8_handoff.zip",
+    "bundle_sha256": null
+  },
+  "environment": {
+    "jetpack_version": null,
+    "ubuntu_version": null,
+    "cuda_version": null,
+    "ollama_version": null,
+    "camera_driver": null,
+    "camera_width": null,
+    "camera_height": null,
+    "camera_fps": null
+  },
+  "performance": {
+    "baseline_ram_used_mb": null,
+    "ollama_rss_peak_mb": null,
+    "oom_detected": null
+  },
+  "commands": [],
+  "limitations": [
+    "G8 is an internal cosmetic demonstration and is not a medical or clinical validation.",
+    "No latency or memory service-level threshold has been approved."
+  ]
+}

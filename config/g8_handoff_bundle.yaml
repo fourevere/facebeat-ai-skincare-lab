@@ -1,0 +1,48 @@
+contract_version: g8-handoff-bundle-policy-1.0.0
+
+output: outputs/g8_handoff/cosmetic_g8_trt_ui_handoff.zip
+report: outputs/g8_handoff/cosmetic_g8_trt_ui_handoff_report.json
+sha256_sidecar: outputs/g8_handoff/cosmetic_g8_trt_ui_handoff.sha256.txt
+
+# G8는 새 컴퓨터에서 source snapshot만으로 수행한다. raw crawler 자료와
+# Git history는 넣지 않고, 필요한 코드·권위 문서·감사 자료를 전부 고정한다.
+directories:
+  - src/cosmetic
+  - deploy/jetson
+  - config
+  - docs
+  - scripts
+  - tests
+  - data/processed
+
+files:
+  - .gitattributes
+  - .gitignore
+  - AGENTS.md
+  - README.md
+  - START_HERE.md
+  - G8_HANDOFF.md
+  - CODEX_START_PROMPT.md
+  - pyproject.toml
+  - pytest.ini
+  - requirements.txt
+  - requirements-jetson.txt
+  - lumi/JETSON_TENSORRT.md
+  - lumi/models/SHA256SUMS.txt
+  - lumi/models/labels.json
+  - lumi/models/facebeat_yolo26s_best.onnx
+  - lumi/models/facebeat_yolo26s_best.onnx.metadata.json
+  - lumi/models/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.onnx
+  - lumi/models/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.onnx.metadata.json
+  - runtime_assets/skin_project/photo_producer.py
+  - runtime_assets/skin_project/skin_fullface_preprocess.py
+  - runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+  - outputs/tensorrt/engines/facebeat_yolo26s_best_sm87_trt103_fp16.engine
+  - outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
+  - outputs/tensorrt/receipts/acne.json
+  - outputs/tensorrt/receipts/facebeat.json
+  - outputs/tensorrt/receipts/dry_oily.json
+
+external_copies:
+  - START_HERE.md
+  - CODEX_START_PROMPT.md

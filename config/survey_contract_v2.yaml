@@ -1,0 +1,42 @@
+# G4 설문 wire 계약. 성분별 hard-filter 원장은 기존 config/survey.yaml에만 둔다.
+# 그 파일은 G2.5/G3 SHA에 이미 동결됐으므로 이 문항 계약과 섞지 않는다.
+
+contract_version: survey-contract-2.0.0
+wire_schema_version: survey-response-2.0
+
+current_symptoms:
+  none: {recommendation_status: ready}
+  mild_irritation: {recommendation_status: ready, warning: mild_current_irritation}
+  severe: {recommendation_status: blocked, reason: severe_current_symptoms}
+
+reaction_history_scores:
+  frequent: 1.0
+  sometimes: 0.5
+  rare: 0.0
+  unknown: 0.5
+
+avoid_groups: [fragrance, alcohol, essential_oil, acid]
+safety_flags: [pregnant_or_nursing, under_dermatological_care]
+
+routine_steps:
+  toner: [toner]
+  serum: [serum]
+  moisturizer: [moisturizer]
+  all: []
+
+budget_max:
+  under_10000: 10000
+  under_30000: 30000
+  under_50000: 50000
+  no_limit: null
+
+habitual_context:
+  post_cleanse_feel: [whole_face_tight, cheeks_tight, comfortable, unknown]
+  later_oiliness: [almost_none, t_zone, whole_face, comfortable_slight, unknown]
+  # 명시된 세 조합만 단일 피부 경향으로 분류한다. 나머지는 아래 공간 정보만
+  # 보존하면서 combination 또는 uncertain으로 둔다.
+  exact_pairs:
+    dry: [whole_face_tight, almost_none]
+    normal: [comfortable, comfortable_slight]
+    oily: [comfortable, whole_face]
+

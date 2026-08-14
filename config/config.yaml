@@ -1,0 +1,123 @@
+project:
+  name: cosmetic-recommendation
+  schema_version: "0.1.0"
+  timezone: Asia/Seoul
+  deployment_target: jetson-orin-nano-8gb
+
+paths:
+  raw: data/raw
+  raw_samples: data/raw/_samples
+  interim: data/interim
+  processed: data/processed
+  external: data/external
+  outputs: outputs
+
+storage:
+  raw_snapshot_format: html_or_json
+  interim_format: jsonl
+  processed_format: parquet
+  text_encoding: utf-8
+  id_hash: sha256
+  append_interim: true
+  preserve_raw: true
+
+crawling:
+  # 정책 및 샘플 확인 전에는 어떤 네트워크 수집도 허용하지 않는다.
+  enabled: false
+  concurrency: 1
+  delay_seconds:
+    min: 1.0
+    max: 3.0
+  timeout_seconds: 30.0
+  retry:
+    max_attempts: 3
+    backoff_base_seconds: 2.0
+    backoff_max_seconds: 60.0
+    respect_retry_after: true
+  compliance:
+    require_robots_allowed: true
+    require_terms_reviewed: true
+    # 2026-08-10 사용자가 자동 수집 허가 근거 보유를 확인했다. 증빙 사본의
+    # 저장 경로는 docs/07_todo_for_human.md H-002에 후속 기록한다.
+    authorization_confirmed: true
+    authorization_basis: user_attestation_pending_evidence_archive
+    review_checked_on: "2026-08-10"
+    redistribute_full_review_text: false
+
+sources:
+  oliveyoung:
+    enabled: false
+    compliance_status: authorized_by_user_attestation_network_still_disabled
+    base_url: https://www.oliveyoung.co.kr
+    mobile_base_url: https://m.oliveyoung.co.kr
+    robots_url: https://www.oliveyoung.co.kr/robots.txt
+    terms_url: https://www.oliveyoung.co.kr/store/company/terms.do
+    # 명시된 봇의 robots Crawl-delay 5초보다 느리게 잡은 후보값이다.
+    delay_seconds:
+      min: 5.0
+      max: 7.0
+    endpoints:
+      category_list:
+        method: GET
+        path: /store/display/getMCategoryList.do
+        params:
+          dispCatNo: null
+          pageIdx: 1
+          rowsPerPage: 24
+          prdSort: "01"
+      best_list:
+        method: GET
+        path: /store/main/getBestList.do
+        params:
+          dispCatNo: "900000100100001"
+          fltDispCatNo: null
+          pageIdx: 1
+      product_detail:
+        method: GET
+        path: /store/goods/getGoodsDetail.do
+        params:
+          goodsNo: null
+      review_stats:
+        method: GET
+        host: https://m.oliveyoung.co.kr
+        path: /review/api/v2/reviews/{source_product_id}/stats
+      review_cursor:
+        method: POST
+        host: https://m.oliveyoung.co.kr
+        path: /review/api/v2/reviews/cursor
+        page_size: 10
+        sort_type: DATETIME_DESC
+        review_type: ALL
+    selectors: {}
+    selector_status: requires_saved_sample_and_offline_test
+
+  hwahae:
+    enabled: false
+    compliance_status: blocked_pending_robots_and_terms_permission
+    base_url: https://www.hwahae.co.kr
+    robots_url: https://www.hwahae.co.kr/robots.txt
+    terms_url: https://static.hwahae.co.kr/docs/terms/app/terms-of-use.html
+    delay_seconds:
+      min: 1.0
+      max: 3.0
+    endpoints:
+      product_detail:
+        method: GET
+        path: /goods/{source_product_id}
+        params:
+          goods_tab: goods_info
+      next_data:
+        method: GET
+        path: /_next/data/{build_id}/goods/{source_product_id}.json
+        build_id: null
+        params:
+          goods_tab: review_ingredients
+          id: null
+    selectors: {}
+    selector_status: requires_saved_sample_and_offline_test
+
+normalized_tables:
+  products: data/processed/products.parquet
+  reviews: data/processed/reviews.parquet
+  ingredients: data/processed/ingredients.parquet
+  product_ingredients: data/processed/product_ingredients.parquet

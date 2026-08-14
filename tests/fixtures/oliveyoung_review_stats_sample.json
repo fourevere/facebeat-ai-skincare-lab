@@ -1,0 +1,15 @@
+{
+  "data": {
+    "reviewCount": 321,
+    "ratingDistribution": {
+      "averageRating": 4.75,
+      "ratingStatDtos": [
+        {"rating": 5, "percentage": 80},
+        {"rating": 4, "percentage": 15},
+        {"rating": 3, "percentage": 3},
+        {"rating": 2, "percentage": 1},
+        {"rating": 1, "percentage": 1}
+      ]
+    }
+  }
+}
