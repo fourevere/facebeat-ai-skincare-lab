@@ -6,7 +6,7 @@ set -eu
 # commit is only a convenient way to inspect G8 changes with git diff/status.
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
-EXPECTED_DIR=$(CDPATH= cd -- "$HOME" && pwd)/cosmetic_g8_handoff
+EXPECTED_DIR=$(CDPATH= cd -- "$HOME" && pwd)/cosmetic_g8_runtime
 
 if [ "$PROJECT_DIR" != "$EXPECTED_DIR" ]; then
     echo "Local G8 Git expects the bundle at $EXPECTED_DIR" >&2

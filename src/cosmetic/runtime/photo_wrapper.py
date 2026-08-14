@@ -1,4 +1,4 @@
-"""Trusted in-memory wrapper for the TensorRT photo producer's raw JSON.
+"""Trusted in-memory wrapper for the team photo producer's raw JSON.
 
 Artifact paths come from server/deployment code, never from the browser.  The
 wrapper hashes those files at construction time, validates the frozen G4

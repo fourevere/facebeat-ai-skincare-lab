@@ -98,10 +98,10 @@ def _validate_frozen_artifacts(root: Path, facts: dict[str, dict[str, Any]]) -> 
     if not isinstance(recorded, dict):
         raise ValueError("G7 artifact lineage is missing")
     expected = {
-        "runtime_assets/skin_project/photo_producer.py": "artifact_producer",
-        "runtime_assets/skin_project/skin_fullface_preprocess.py": "artifact_preprocess",
-        "runtime_assets/skin_project/acne_lds_fold0_fp16.engine": "artifact_acne",
-        "outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine": "artifact_dry_oily",
+        "team_code/skin_project/skin_project/skin_total_analysis_aihub.py": "artifact_producer",
+        "team_code/skin_project/skin_project/skin_fullface_preprocess.py": "artifact_preprocess",
+        "team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine": "artifact_acne",
+        "team_code/skin_project/skin_project/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.pt": "artifact_dry_oily",
     }
     for relative, key in expected.items():
         if relative not in facts or facts[relative]["sha256"] != recorded.get(key):
@@ -434,8 +434,8 @@ def build_full_handoff(root: Path, policy_path: Path) -> dict[str, Any]:
         "runtime_install": "not_run_on_windows",
         "checksum_errors": 0,
         "sample_paths": [
-            "runtime_assets/skin_project/acne_lds_fold0_fp16.engine",
-            "outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine",
+            "team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine",
+            "team_code/skin_project/skin_project/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.pt",
             "outputs/reports/g25_agent_review_001_075.csv",
         ],
         "transfer_verification": transfer_verification,

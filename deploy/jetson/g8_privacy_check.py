@@ -34,7 +34,7 @@ IMAGE_PAYLOAD_PATTERN = re.compile(
 )
 TEXT_SUFFIXES = {".json", ".jsonl", ".csv", ".log", ".txt"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
-SKIP_PARTS = {".git", ".venv-jetson", "__pycache__"}
+SKIP_PARTS = {".git", ".venv-runtime", "__pycache__"}
 
 
 def _utc_now() -> str:

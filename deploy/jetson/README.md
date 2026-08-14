@@ -25,15 +25,15 @@ Git 원격 저장소와 Ollama의 `gemma3:4b` blob은 들어 있지 않다.
 
 ```bash
 cd "$HOME"
-sha256sum cosmetic_g8_handoff.zip
-# 출력값을 함께 전달된 cosmetic_g8_handoff.sha256.txt와 대조한다.
-test ! -e "$HOME/cosmetic_g8_handoff" || {
-  echo "$HOME/cosmetic_g8_handoff already exists; use a clean handoff directory" >&2
+sha256sum cosmetic_g8_runtime.zip
+# 출력값을 함께 전달된 cosmetic_g8_runtime.sha256.txt와 대조한다.
+test ! -e "$HOME/cosmetic_g8_runtime" || {
+  echo "$HOME/cosmetic_g8_runtime already exists; use a clean handoff directory" >&2
   exit 1
 }
-mkdir "$HOME/cosmetic_g8_handoff"
-unzip cosmetic_g8_handoff.zip -d "$HOME/cosmetic_g8_handoff"
-cd "$HOME/cosmetic_g8_handoff"
+mkdir "$HOME/cosmetic_g8_runtime"
+unzip cosmetic_g8_runtime.zip -d "$HOME/cosmetic_g8_runtime"
+cd "$HOME/cosmetic_g8_runtime"
 python3 deploy/jetson/verify_bundle.py --root .
 ```
 
@@ -79,35 +79,51 @@ OLLAMA_HOST=127.0.0.1:11434 ollama serve
 
 ## 4. Python 런타임 설치와 시작 확인
 
-JetPack이 제공하는 `cv2`, TensorRT, CUDA 런타임를 pip로 덮어쓰지 않는다. 설치 스크립트는
+JetPack이 제공하는 `cv2`, TensorRT, CUDA PyTorch를 pip로 덮어쓰지 않는다. 설치 스크립트는
 `--system-site-packages` 가상환경을 만들고 작은 웹 의존성만 설치한다.
 
 ```bash
-cd "$HOME/cosmetic_g8_handoff"
+cd "$HOME/cosmetic_g8_runtime"
 chmod +x deploy/jetson/*.sh
 ./deploy/jetson/install_runtime.sh
-./.venv-jetson/bin/python deploy/jetson/g8_preflight.py \
+./.venv-runtime/bin/python deploy/jetson/g8_preflight.py \
   --project-root . \
   --output outputs/g8/preflight.json
 ./deploy/jetson/run_runtime.sh --check
 ```
+스크립트 대신 새 가상환경을 직접 만들고 활성화하려면 다음 명령을 사용한다.
+
+```bash
+cd "$HOME/cosmetic_g8_runtime"
+python3 -m venv --system-site-packages .venv-runtime
+source .venv-runtime/bin/activate
+python -m pip install 'pip==25.2' 'setuptools==80.9.0' 'wheel==0.45.1' 'packaging==25.0'
+python -m pip install --no-build-isolation -r requirements.txt
+python -m pip check
+python -c 'import cv2, mediapipe, tensorrt, torch, torchvision; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))'
+./deploy/jetson/run_runtime.sh --check
+./deploy/jetson/run_runtime.sh
+```
+
+`requirements.txt`는 `requirements-jetson.txt`와 현재 프로젝트만 설치한다. CUDA PyTorch,
+TensorRT, OpenCV와 MediaPipe는 `--system-site-packages`로 JetPack 설치본을 사용하므로 pip로 다시
+설치하지 않는다.
 
 `--check`는 승인된 네 artifact SHA, SQLite, 두 모델 로드와 fresh 카메라 frame을 확인한다. TensorRT
 engine이 현재 JetPack/TensorRT와 호환되지 않거나 10초 안에 frame을 받지 못하면 nonzero로 끝난다.
 
-직접 실행할 때는 다음 명령을 사용한다.
+직접 실행할 때는 다음 명령을 사용한다. 실행 스크립트의 기본값은 `0.0.0.0:5000`이다.
 
 ```bash
 ./deploy/jetson/run_runtime.sh
-# Jetson 자체 브라우저: http://127.0.0.1:5000
+# Jetson 자체: http://127.0.0.1:5000
+# 같은 격리 LAN의 PC: http://<Jetson-IP>:5000
 ```
 
-다른 PC에서 접속하는 발표용 격리 LAN에서만 다음처럼 명시한다. 인증과 TLS가 없는 MVP이므로 공용,
-학교 전체 또는 인터넷 연결망에 노출하지 않는다.
-
-```bash
-./deploy/jetson/run_runtime.sh --host 0.0.0.0
-```
+피부요정 진행은 `data/runtime/pet_state.sqlite3`에 자동 저장된다. 파일이나 테이블이 없으면 서버가
+처음 실행될 때 생성한다. 기존 진행 DB를 쓰려면 해당 경로에 복사하거나 `--pet-db`로 다른 경로를
+지정한다. 화장품 `data/processed/catalog.sqlite`는 SHA 검증된 읽기 전용 DB이므로 합치지 않는다.
+인증과 TLS가 없는 MVP이므로 공용, 학교 전체 또는 인터넷 연결망에는 노출하지 않는다.
 
 ## 5. G8용 systemd 사용자 서비스
 
@@ -115,13 +131,13 @@ engine이 현재 JetPack/TensorRT와 호환되지 않거나 10초 안에 frame�
 설치 스크립트를 사용한다.
 
 ```bash
-cd "$HOME/cosmetic_g8_handoff"
+cd "$HOME/cosmetic_g8_runtime"
 ./deploy/jetson/install_service.sh
 systemctl --user status cosmetic-g8.service
 journalctl --user -u cosmetic-g8.service -n 100 --no-pager
 ```
 
-G8 unit은 `$HOME/cosmetic_g8_handoff`만 사용하고 Ollama unit에 강결합하지 않는다. 현재 사용자는
+G8 unit은 `$HOME/cosmetic_g8_runtime`만 사용하고 Ollama unit에 강결합하지 않는다. 현재 사용자는
 `video` 그룹에서 `/dev/video0`을 열 수 있어야 하며 서비스를 root로 실행하지 않는다. 로그인하기
 전에도 user service를 시작해야 하는 보드에서는 관리자가 한 번 다음 설정을 승인해야 한다.
 

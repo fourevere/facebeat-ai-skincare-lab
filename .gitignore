@@ -1,6 +1,6 @@
 # Python
 .venv/
-.venv-jetson
+.venv-runtime
 .venv-dev
 .codex-test-deps/
 .codex-pytest-runtime/
@@ -46,7 +46,7 @@ github/
 공공데이터/
 
 # Local teammate/model snapshots and ephemeral integration inputs
-/팀원코드/
+/team_code/
 /05_LLM_On-Jetson/
 /피부분석결과_양식/
 /gap_report.json

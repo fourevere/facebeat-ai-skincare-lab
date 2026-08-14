@@ -19,10 +19,10 @@ external_copies:
 # the tracked data ledgers.  The supplement contains only ignored artifacts
 # that are needed for the Jetson runtime or for explaining completed audits.
 supplement_files:
-  - runtime_assets/skin_project/photo_producer.py
-  - runtime_assets/skin_project/skin_fullface_preprocess.py
-  - runtime_assets/skin_project/acne_lds_fold0_fp16.engine
-  - outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
+  - team_code/skin_project/skin_project/skin_total_analysis_aihub.py
+  - team_code/skin_project/skin_project/skin_fullface_preprocess.py
+  - team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine
+  - team_code/skin_project/skin_project/skin_type_resnet50_finetuned_v9_kaggle_nia_fullface.pt
   - outputs/reports/g25_agent_review_001_075.csv
   - outputs/reports/g25_agent_review_076_150.csv
   - outputs/reports/g25_agent_review_151_225.csv
@@ -36,8 +36,7 @@ supplement_files:
   - outputs/reports/oliveyoung_product_group_review.csv
 
 supplement_scopes:
-  - runtime_assets/skin_project
-  - outputs/tensorrt/engines
+  - team_code/skin_project/skin_project
   - outputs/reports
 
 # This list is copied into the manifest so a future Codex does not interpret

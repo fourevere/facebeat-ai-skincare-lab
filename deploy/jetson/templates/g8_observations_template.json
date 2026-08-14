@@ -3,7 +3,7 @@
   "source_commit": null,
   "verified_at": null,
   "source": {
-    "bundle_filename": "cosmetic_g8_handoff.zip",
+    "bundle_filename": "cosmetic_g8_runtime.zip",
     "bundle_sha256": null
   },
   "environment": {

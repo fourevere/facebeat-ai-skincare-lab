@@ -434,15 +434,16 @@ def collect_preflight(
         )
     )
 
-    module_names = ("cv2", "mediapipe", "numpy", "tensorrt", "PIL")
+    module_names = ("cv2", "mediapipe", "numpy", "tensorrt", "torch", "torchvision", "PIL")
     versions = {name: _module_version(name) for name in module_names}
     modules_ok = all(value is not None for value in versions.values())
-    try:
-        from cosmetic.runtime.tensorrt_runner import cuda_device_count
-
-        cuda_available = cuda_device_count() > 0
-    except (ImportError, OSError):
-        cuda_available = False
+    cuda_available = False
+    if versions.get("torch") is not None:
+        try:
+            torch = importlib.import_module("torch")
+            cuda_available = bool(torch.cuda.is_available())
+        except Exception:
+            cuda_available = False
     checks.append(
         _check(
             "runtime_imports",

@@ -1,13 +1,14 @@
 """One-camera adapter for the approved TensorRT skin and FACE BEAT models.
 
-The approved helper module contains MediaPipe/OpenCV preprocessing only.  All
-three model calls use TensorRT engines and captured frames are never persisted.
+The large ignored model snapshot remains the source of truth.  This module
+loads it only on Jetson startup, calls its public preprocessing/model helpers,
+and never writes captured frames or producer JSON to disk.
 """
 
 from __future__ import annotations
 
 import hashlib
-
+import importlib.metadata
 import importlib.util
 import sys
 from dataclasses import dataclass
@@ -28,7 +29,6 @@ from cosmetic.runtime.trt_models import (
     DryOilyTensorRTModel,
     FaceBeatTensorRTModel,
 )
-from cosmetic.runtime.tensorrt_runner import cuda_device_count
 
 JETSON_RUNTIME_CONFIG = CONFIG_DIR / "jetson_runtime.yaml"
 
@@ -154,7 +154,7 @@ def artifact_paths(
 def _load_team_producer(path: Path, approved_preprocess_path: Path) -> ModuleType:
     module_name = "cosmetic_team_photo_producer"
     parent = str(path.parent)
-    # The torch-free helper performs a bare import. Load the approved preprocessor
+    # The producer performs a bare import.  Load the approved preprocessor
     # explicitly and pin that exact module object before executing producer code.
     preprocess_path = approved_preprocess_path.resolve()
     if preprocess_path != path.with_name("skin_fullface_preprocess.py").resolve():
@@ -269,11 +269,11 @@ class JetsonPhotoBackend:
                 "opencv": str(getattr(self.team.cv2, "__version__", "unknown")),
                 "mediapipe": str(getattr(self.team.mp, "__version__", "unknown")),
                 "numpy": str(getattr(self.team.np, "__version__", "unknown")),
-                "tensorrt": str(
-                    getattr(self.acne_model.runner.trt, "__version__", "unknown")
-                ),
+                "tensorrt": str(getattr(self.team.trt, "__version__", "unknown")),
+                "torch": str(getattr(self.team.torch, "__version__", "unknown")),
+                "torchvision": importlib.metadata.version("torchvision"),
             },
-            "cuda_available": cuda_device_count() > 0,
+            "cuda_available": bool(self.team.torch.cuda.is_available()),
         }
 
     def preview_jpeg(self) -> bytes | None:

@@ -11,11 +11,11 @@ raw_schema_version: "1.0"
 source: jetson_photo_analysis
 # 아래 digest는 producer/preprocess/acne/dry_oily SHA map의 key-sorted compact
 # JSON SHA-256이다. 파일 하나가 바뀌면 같은 model_version을 재사용할 수 없다.
-model_version: sha256:8d7b6f875653706723581d3a391f9493e1e4d1a91b3b344ea2834a770a98d177
+model_version: sha256:360e84b981516ce5b0e4c4ebe1c3095297384072639aa42094b5f86698420ad0
 
 producer:
-  name: photo_producer.py
-  sha256: 0d5d07498f045dbc489f69e5bb8db5c2cd5da98e07ca0b9bf15a9dcdb38f99f0
+  name: skin_total_analysis_aihub.py
+  sha256: 55329609fd98984196936313ce53b53e27ef6869ff7d521aed5e118a6eab030d
 
 preprocess:
   name: skin_fullface_preprocess.py

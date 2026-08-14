@@ -1,4 +1,4 @@
-"""LUMI 피부요정 상태를 기존 SQLite 스키마로 읽고 갱신한다."""
+"""LUMI 피부요정 상태를 전용 SQLite DB에 저장하고 갱신한다."""
 
 from __future__ import annotations
 
@@ -14,6 +14,26 @@ HATCH_THRESHOLD = 3
 DECAY_PER_DAY = 4
 DECAY_CAP = 30
 XP_PER_LEVEL = 120
+
+PET_STATE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS pet_state (
+    subject_id TEXT PRIMARY KEY,
+    stage TEXT NOT NULL DEFAULT 'egg',
+    hatch_checkin_count INTEGER NOT NULL DEFAULT 0,
+    hatched_at TEXT,
+    stats_json TEXT NOT NULL,
+    today_json TEXT NOT NULL,
+    last_visit_date TEXT,
+    streak INTEGER NOT NULL DEFAULT 0,
+    streak_bumped_today INTEGER NOT NULL DEFAULT 0,
+    xp INTEGER NOT NULL DEFAULT 0,
+    coins INTEGER NOT NULL DEFAULT 0,
+    total_yoga INTEGER NOT NULL DEFAULT 0,
+    best_score INTEGER NOT NULL DEFAULT 0,
+    achievements_json TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
+"""
 
 DEFAULT_STATS = {"hydration": 50, "oilBalance": 50, "calm": 50, "glow": 50}
 DEFAULT_TODAY = {"cleanse": False, "sunscreen": False, "moisturize": False, "yoga": False}
@@ -33,11 +53,14 @@ def _clamp(value: float) -> int:
 
 
 class PetStateDB:
-    """Use the existing pet database without creating or migrating its schema."""
+    """Persist the local skin-fairy state in its own writable SQLite database."""
 
     def __init__(self, database_path: str | Path) -> None:
         self.database_path = Path(database_path)
         self._write_lock = Lock()
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._session() as connection:
+            connection.execute(PET_STATE_SCHEMA)
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(str(self.database_path), timeout=15.0)

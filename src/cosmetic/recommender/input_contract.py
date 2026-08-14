@@ -97,7 +97,7 @@ class RawModelNames(WireModel):
 
 
 class RawPhotoPayload(WireModel):
-    """Exact JSON emitted by the approved TensorRT photo producer."""
+    """Exact JSON currently emitted by ``skin_total_analysis_aihub.py``."""
 
     schema_version: Literal["1.0"]
     analysis_id: UUID4

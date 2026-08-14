@@ -15,7 +15,7 @@ target:
 models:
   acne:
     action: verify_existing
-    engine: runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+    engine: team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine
     engine_sha256: 01ee414d58571afef26e841718d8c6b0d027197f49c7cbe99a13b468939b21e1
     input_name: images
     warmup_shape: 1x3x224x224

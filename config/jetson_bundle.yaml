@@ -23,9 +23,9 @@ files:
   - data/processed/g5_recommendation_manifest.json
   - data/processed/g6_explanation_manifest.json
   - data/processed/g7_runtime_manifest.json
-  - runtime_assets/skin_project/photo_producer.py
-  - runtime_assets/skin_project/skin_fullface_preprocess.py
-  - runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+  - team_code/skin_project/skin_project/skin_total_analysis_aihub.py
+  - team_code/skin_project/skin_project/skin_fullface_preprocess.py
+  - team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine
   - outputs/tensorrt/engines/facebeat_yolo26s_best_sm87_trt103_fp16.engine
   - outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
   - outputs/tensorrt/receipts/acne.json

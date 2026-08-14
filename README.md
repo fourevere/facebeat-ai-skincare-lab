@@ -68,14 +68,9 @@ producer 2개의 supplement, SHA manifest, `FULL_HANDOFF.md`와 Codex prompt를 
 측정 폴더는 보존하고 새 개발 clone을 분리합니다. 상세 계약은 `docs/21_full_project_handoff.md`를
 따릅니다.
 
-Windows에서 모델을 실행하지 않는 UI/E2E 확인:
-
-```powershell
-.\deploy\jetson\run_fake_demo.ps1
-# http://127.0.0.1:5000
-```
-
-Jetson 설치와 실행은 `deploy/jetson/README.md`를 따릅니다.
+Jetson 설치와 실행은 `deploy/jetson/README.md`를 따릅니다. 기본 실행은 `0.0.0.0:5000`으로
+열리므로 같은 LAN의 PC에서 `http://<Jetson-IP>:5000`으로 접속할 수 있습니다. 피부요정 진행은
+읽기 전용 화장품 카탈로그와 분리된 `data/runtime/pet_state.sqlite3`에 자동 저장됩니다.
 
 구 추천기 전성분 토큰화에서는 원문 누락 9건,
 원문이 있는데 토큰이 0개인 상품 60건이 확인됐습니다. 2026-08-12 오프라인 파서를 보완해 원문이 있는 상품의
@@ -118,11 +113,6 @@ cd C:\crawling_cosmetic
 새 시점 수집은 새 `job_id`, 계약 버전, 저장 namespace를 먼저 설계한 뒤 별도 승인 단계에서
 실행해야 합니다.
 
-전체 오프라인 회귀 테스트:
-
-```powershell
-.\.venv\Scripts\python.exe -B -X utf8 -m pytest -q -o addopts= -p no:cacheprovider --basetemp .pytest-tmp-local
-```
 
 ## 폴더 구조
 
@@ -136,7 +126,6 @@ src/cosmetic/
   recommender/              안전 필터와 추천 로직
   rag/                      과거 RAG stub·향후 설명 모듈 위치(MVP 검색 경로 아님)
 scripts/                    사람이 실행하는 얇은 CLI·감사 도구
-tests/                      네트워크 없는 회귀 테스트와 fixture
 docs/                       계약·실험·결정·실행 이력
 data/
   raw/                      불변 원본 스냅샷

@@ -10,19 +10,6 @@ from threading import Lock
 import numpy as np
 
 
-def cuda_device_count() -> int:
-    """Return the CUDA Runtime device count without importing PyTorch."""
-
-    try:
-        library = ctypes.CDLL("libcudart.so")
-    except OSError:
-        return 0
-    library.cudaGetDeviceCount.argtypes = [ctypes.POINTER(ctypes.c_int)]
-    library.cudaGetDeviceCount.restype = ctypes.c_int
-    count = ctypes.c_int()
-    return count.value if library.cudaGetDeviceCount(ctypes.byref(count)) == 0 else 0
-
-
 class _CudaRuntime:
     """Expose only the CUDA calls needed for one synchronous inference."""
 

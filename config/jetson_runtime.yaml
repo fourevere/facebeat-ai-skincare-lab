@@ -1,6 +1,6 @@
 # G7 Jetson 실행 정책
 #
-# TensorRT 모델과 torch-free MediaPipe 전처리는 project root 아래 상대경로에 둔다.
+# 모델 파일과 팀 producer는 배포 bundle의 project root 아래 같은 상대경로에 둔다.
 # 브라우저는 이 경로나 모델 SHA, 사진 품질 값을 제출하지 않는다.
 
 contract_version: jetson-runtime-policy-1.1.0
@@ -25,9 +25,9 @@ camera:
 
 photo:
   device_id: jetson-webcam-0
-  producer: runtime_assets/skin_project/photo_producer.py
-  preprocess: runtime_assets/skin_project/skin_fullface_preprocess.py
-  acne_model: runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+  producer: team_code/skin_project/skin_project/skin_total_analysis_aihub.py
+  preprocess: team_code/skin_project/skin_project/skin_fullface_preprocess.py
+  acne_model: team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine
   dry_oily_model: outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
 
 facebeat:

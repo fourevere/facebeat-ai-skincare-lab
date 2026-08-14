@@ -5,7 +5,7 @@ set -eu
 # fixed path keeps the service, documentation and another Codex in agreement.
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
-EXPECTED_DIR=$(CDPATH= cd -- "$HOME" && pwd)/cosmetic_g8_handoff
+EXPECTED_DIR=$(CDPATH= cd -- "$HOME" && pwd)/cosmetic_g8_runtime
 UNIT_SOURCE="$SCRIPT_DIR/cosmetic-g8.service"
 UNIT_DIR="$HOME/.config/systemd/user"
 UNIT_TARGET="$UNIT_DIR/cosmetic-g8.service"
@@ -16,8 +16,8 @@ if [ "$PROJECT_DIR" != "$EXPECTED_DIR" ]; then
     exit 1
 fi
 
-if [ ! -x "$PROJECT_DIR/.venv-jetson/bin/python" ]; then
-    echo "Missing .venv-jetson. Run deploy/jetson/install_runtime.sh first." >&2
+if [ ! -x "$PROJECT_DIR/.venv-runtime/bin/python" ]; then
+    echo "Missing .venv-runtime. Run deploy/jetson/install_runtime.sh first." >&2
     exit 1
 fi
 

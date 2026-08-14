@@ -20,9 +20,9 @@ fixtures:
   missing_required: tests/fixtures/g4_input_missing_required.json
 
 official_artifacts:
-  producer: runtime_assets/skin_project/photo_producer.py
-  preprocess: runtime_assets/skin_project/skin_fullface_preprocess.py
-  acne: runtime_assets/skin_project/acne_lds_fold0_fp16.engine
+  producer: team_code/skin_project/skin_project/skin_total_analysis_aihub.py
+  preprocess: team_code/skin_project/skin_project/skin_fullface_preprocess.py
+  acne: team_code/skin_project/skin_project/acne_lds_fold0_fp16.engine
   dry_oily: outputs/tensorrt/engines/skin_type_resnet50_sm87_trt103_fp16.engine
 
 output: data/processed/g4_input_contract_manifest.json
