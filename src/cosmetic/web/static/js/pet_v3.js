@@ -155,6 +155,7 @@ document.addEventListener("click",e=>{if(popover?.classList.contains("show")&&!p
 document.addEventListener("app:screenchange",e=>{companionMode=e.detail?.screen==="analyzing";petWidget?.classList.toggle("companion",companionMode);resumeIdleAll();});
 
 function moveCharacterCursor(event){
+  if(!cursorCompanion)return;
   if(event.pointerType!=="mouse"||!matchMedia("(pointer: fine)").matches)return;
   if(!petState||document.hidden||petWidget?.classList.contains("is-dragging")){
     cursorCompanion?.classList.remove("is-visible");return;

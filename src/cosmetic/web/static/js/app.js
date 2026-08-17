@@ -13,6 +13,7 @@ const state = {
   messages: [],
   chatLoading: false,
   chatProductIds: [],
+  chatSelectedProductId: null,
 };
 const qs = (selector) => document.querySelector(selector);
 const qsa = (selector) => Array.from(document.querySelectorAll(selector));
@@ -215,7 +216,6 @@ function productCard(product) {
   return `<article class="product-card"><div class="product-rank"><b>0${Number(product.rank)}</b><span>TOP</span></div><div class="product-pack product-image">${image}</div><div class="product-copy"><small>${escapeHtml(product.category)} · ${escapeHtml(product.brand)}</small><h3>${escapeHtml(product.name)}</h3>${reasons}${evidenceDetails(product)}${questions}</div><div class="match-score">
   <small>${Number(product.price).toLocaleString("ko-KR")}원</small>
   <a href="${safeUrl(product.url)}" target="_blank" rel="noopener noreferrer">상품 확인 →</a>
-  <button type="button" data-chat-product-id="${escapeHtml(product.product_id)}" data-chat-product-name="${escapeHtml(product.name)}">이 상품 AI 상담 →</button>
 </div></article>`;
 }
 
@@ -255,10 +255,10 @@ function renderResult(result) {
     image.replaceWith(fallback);
   }, { once: true }));
   qsa("#product-list [data-question-id]").forEach((button) => button.addEventListener("click", () => askFollowUp(button.closest(".follow-up"), button.dataset.questionId)));
-  qsa("#product-list [data-chat-product-id]").forEach((button) => button.addEventListener("click", () => openProductChat(button)));
   qs("#notice-list").innerHTML = (result.notices || []).map((value) => `<li>${escapeHtml(value)}</li>`).join("");
   qsa("[data-result-label]").forEach((label) => { label.textContent = "추천 보기 →"; });
   state.result = result;
+  setChatbotReady(true);
   showScreen("result");
 }
 
@@ -394,6 +394,9 @@ async function prepareCapture() {
 async function startAnalysis(survey) {
   if (state.busy) return;
   state.busy = true;
+  state.result = null;
+  setChatbotReady(false);
+  closeAiChat();
   qs("#camera-button").disabled = true;
   
   //updateCameraPreviews();
@@ -439,30 +442,33 @@ async function startAnalysis(survey) {
   }
 }
 
-function recommendedProductIds() {
-  return (state.result?.items || []).map((item) => item.product_id).filter(Boolean).slice(0, 3);
+function recommendedProducts() {
+  return Array.isArray(state.result?.items) ? state.result.items.slice(0, 3) : [];
 }
 
-function openAiChat(productIds = null, contextLabel = "") {
-  state.chatProductIds = Array.isArray(productIds) ? productIds.slice(0, 3) : recommendedProductIds();
-  const label = contextLabel || (state.chatProductIds.length ? "현재 추천 상품 DB만" : "전체 DB 상품 검색");
-  qs("#ai-chat .skin-context b").textContent = label;
+function setChatbotReady(ready) {
+  qsa("[data-open-ai-chat]").forEach((button) => {
+    button.disabled = !ready;
+    button.title = ready ? "추천 결과 챗봇 열기" : "분석 결과가 나온 뒤 이용할 수 있습니다";
+  });
+}
+
+function openAiChat() {
+  const products = recommendedProducts();
+  if (!products.length) {
+    toast("분석 결과가 나온 뒤 챗봇을 이용할 수 있습니다.");
+    return;
+  }
+  state.messages = [];
+  state.chatProductIds = products.map((item) => item.product_id);
+  state.chatSelectedProductId = null;
   qs("#ai-chat").classList.add("open");
   qs("#ai-chat").setAttribute("aria-hidden", "false");
   qs("#ai-chat-backdrop").classList.add("open");
   qs("#ai-chat-backdrop").setAttribute("aria-hidden", "false");
   document.body.classList.add("chat-open");
   renderChatMessages();
-  window.setTimeout(() => qs("#chat-input").focus(), 120);
-}
-
-function openProductChat(button) {
-  const productId = String(button.dataset.chatProductId || "");
-  const productName = String(button.dataset.chatProductName || "");
-  if (!productId || !productName) return;
-  state.messages = [];
-  openAiChat([productId], `${productName} DB만`);
-  askAI(`${productName} 상품 정보를 알려줘`);
+  renderChatActions();
 }
 
 function closeAiChat() {
@@ -476,7 +482,7 @@ function closeAiChat() {
 function renderChatMessages(typing = false) {
   const box = qs("#chat-messages");
   if (!state.messages.length && !typing) {
-    box.innerHTML = '<p class="chat-empty">상품명·가격·전성분·사용법·주의사항·검수된 성분 근거만 답변할 수 있습니다.</p>';
+    box.innerHTML = '<div class="message assistant"><span>DB</span><div><p>무엇을 도와드릴까요?<br>먼저 추천 상품을 선택해 주세요.</p></div></div>';
     return;
   }
   box.innerHTML = state.messages.map((message) => {
@@ -491,13 +497,96 @@ function renderChatMessages(typing = false) {
   box.scrollTop = box.scrollHeight;
 }
 
-async function askAI(question) {
+function selectedChatProduct() {
+  return recommendedProducts().find((item) => item.product_id === state.chatSelectedProductId) || null;
+}
+
+function renderChatActions() {
+  const box = qs("#chat-actions");
+  const selected = selectedChatProduct();
+  if (!selected) {
+    box.innerHTML = `<p>추천 상품 선택</p><div class="chat-product-menu">${recommendedProducts().map((product) => `
+      <button type="button" data-chat-select-product="${escapeHtml(product.product_id)}">
+        <b>0${Number(product.rank)}</b><span><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.brand)} · ${escapeHtml(product.category)}</small></span>
+      </button>`).join("")}</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="chat-selected-product"><small>선택한 상품</small><b>${escapeHtml(selected.name)}</b></div>
+    <p>확인할 내용을 선택해 주세요.</p>
+    <div class="chat-topic-menu">
+      <button type="button" data-chat-topic="overview">기본 정보</button>
+      <button type="button" data-chat-topic="reason">추천 이유</button>
+      <button type="button" data-chat-topic="evidence">성분 근거</button>
+      <button type="button" data-chat-topic="price">가격</button>
+      <button type="button" data-chat-topic="usage">사용법</button>
+      <button type="button" data-chat-topic="precautions">주의사항</button>
+    </div>
+    <button class="chat-back-products" type="button" data-chat-back-products>← 다른 추천 상품 보기</button>`;
+}
+
+function selectChatProduct(productId) {
+  const product = recommendedProducts().find((item) => item.product_id === productId);
+  if (!product) return;
+  state.chatSelectedProductId = product.product_id;
+  state.chatProductIds = [product.product_id];
+  state.messages.push({ role: "user", content: `${product.name} 선택`, sources: [] });
+  state.messages.push({ role: "assistant", content: "확인할 내용을 버튼으로 선택해 주세요.", sources: [] });
+  renderChatMessages();
+  renderChatActions();
+}
+
+function setChatActionsDisabled(disabled) {
+  qsa("#chat-actions button").forEach((button) => { button.disabled = disabled; });
+}
+
+async function askRecommendationReason(product) {
+  state.messages.push({ role: "user", content: "추천 이유", sources: [] });
+  state.chatLoading = true;
+  setChatActionsDisabled(true);
+  renderChatMessages(true);
+  try {
+    if (!state.followUp?.context_token) throw new Error("missing_follow_up_context");
+    const response = await fetch("/api/explanation/follow-up", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ context_token: state.followUp.context_token, product_id: product.product_id, question_id: "why_recommended" }),
+    });
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.answer_ko)) throw new Error("invalid_follow_up_response");
+    state.messages.push({ role: "assistant", content: result.answer_ko.join(" "), sources: [] });
+  } catch (_error) {
+    state.messages.push({ role: "assistant", content: CHAT_REFUSAL, sources: [] });
+  } finally {
+    state.chatLoading = false;
+    setChatActionsDisabled(false);
+    renderChatMessages();
+  }
+}
+
+function handleChatTopic(topic) {
+  const product = selectedChatProduct();
+  if (!product || state.chatLoading) return;
+  if (topic === "reason") {
+    askRecommendationReason(product);
+    return;
+  }
+  const questions = {
+    overview: ["기본 정보", `${product.name} 상품 정보를 알려줘`],
+    evidence: ["성분 근거", `${product.name} 추천 성분 근거를 알려줘`],
+    price: ["가격", `${product.name} 가격을 알려줘`],
+    usage: ["사용법", `${product.name} 사용법을 알려줘`],
+    precautions: ["주의사항", `${product.name} 주의사항을 알려줘`],
+  };
+  const selection = questions[topic];
+  if (selection) askAI(selection[1], selection[0]);
+}
+
+async function askAI(question, displayLabel = question) {
   const value = String(question || "").trim();
   if (!value || state.chatLoading) return;
-  state.messages.push({ role: "user", content: value, sources: [] });
+  state.messages.push({ role: "user", content: displayLabel, sources: [] });
   state.chatLoading = true;
-  qs("#chat-input").value = "";
-  qs("#chat-form button").disabled = true;
+  setChatActionsDisabled(true);
   renderChatMessages(true);
   try {
     const contextProductIds = state.chatProductIds.slice(0, 3);
@@ -519,7 +608,7 @@ async function askAI(question) {
     state.messages.push({ role: "assistant", content: CHAT_REFUSAL, sources: [] });
   } finally {
     state.chatLoading = false;
-    qs("#chat-form button").disabled = false;
+    setChatActionsDisabled(false);
     renderChatMessages();
   }
 }
@@ -528,14 +617,17 @@ qsa("[data-nav]").forEach((button) => button.addEventListener("click", () => nav
 qsa("[data-category]").forEach((button) => button.addEventListener("click", () => switchCategory(button.dataset.category)));
 qsa("[data-scroll]").forEach((button) => button.addEventListener("click", () => qs(`#${button.dataset.scroll}`)?.scrollIntoView({ behavior: "smooth" })));
 qsa("[data-open-ai-chat]").forEach((button) => button.addEventListener("click", openAiChat));
-qsa("[data-chat-question]").forEach((button) => button.addEventListener("click", () => askAI(button.dataset.chatQuestion)));
 qs("#chat-close").addEventListener("click", closeAiChat);
 qs("#ai-chat-backdrop").addEventListener("click", closeAiChat);
-qs("#chat-form").addEventListener("submit", (event) => { event.preventDefault(); askAI(qs("#chat-input").value); });
-qs("#chat-input").addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    askAI(event.currentTarget.value);
+qs("#chat-actions").addEventListener("click", (event) => {
+  const productButton = event.target.closest("[data-chat-select-product]");
+  const topicButton = event.target.closest("[data-chat-topic]");
+  if (productButton) selectChatProduct(productButton.dataset.chatSelectProduct);
+  if (topicButton) handleChatTopic(topicButton.dataset.chatTopic);
+  if (event.target.closest("[data-chat-back-products]")) {
+    state.chatSelectedProductId = null;
+    state.chatProductIds = recommendedProducts().map((item) => item.product_id);
+    renderChatActions();
   }
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeAiChat(); });
@@ -547,6 +639,8 @@ Object.assign(window, { state, navigate, switchCategory, startAnalysis, toast })
 showScreen("home");
 checkHealth();
 renderChatMessages();
+renderChatActions();
+setChatbotReady(false);
 
 
 const analysisScanLine = document.querySelector(".scan-line");

@@ -85,6 +85,8 @@ def retrieve_products(
             _product_select() + f" WHERE product_id IN ({marks})", context_ids
         ):
             rows[str(row["product_id"])] = row
+        # Result-screen selection is a hard scope, not a fuzzy-search hint.
+        return [dict(rows[value]) for value in context_ids if value in rows]
 
     parts = tokens(question)
     if parts:

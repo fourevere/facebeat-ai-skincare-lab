@@ -23,7 +23,7 @@
         <button type="button" class="active" data-category="beauty">📷 피부 분석</button>
         <button type="button" data-category="game">🧚 피부요정</button>
       </div>
-      <button class="header-cta" type="button" data-open-ai-chat>AI 상담</button>
+      <button class="header-cta" type="button" data-open-ai-chat disabled title="분석 결과가 나온 뒤 이용할 수 있습니다">챗봇</button>
     </header>
 
     <section class="home-page screen-page" data-screen="home">
@@ -68,7 +68,7 @@
             <img id="camera-stream" src="/api/camera/stream" alt="Jetson 웹캠 실시간 미리보기">
             <div class="camera-placeholder" id="camera-placeholder"><div class="camera-icon"><span></span></div><h2>카메라를 연결하고 있어요</h2><p>잠시 후 얼굴 가이드가 표시됩니다.</p></div>
             <div class="face-guide" id="face-guide"><span></span><span></span><span></span><span></span></div>
-            <button class="camera-status camera-chat-trigger" type="button" data-open-ai-chat>✦ AI 상담</button>
+            <button class="camera-status camera-chat-trigger" type="button" data-open-ai-chat disabled title="분석 결과가 나온 뒤 이용할 수 있습니다">챗봇</button>
             <p class="sr-only" id="camera-runtime-status" role="status" aria-live="polite">런타임 확인 중</p>
           </div>
           <p class="camera-error" id="camera-error" hidden></p>
@@ -154,24 +154,16 @@
   </main>
 
   <div class="ai-chat-backdrop" id="ai-chat-backdrop" aria-hidden="true"></div>
-  <aside class="chat-panel ai-chat-drawer" id="ai-chat" aria-label="DB 근거 AI 상담" aria-hidden="true">
+  <aside class="chat-panel ai-chat-drawer" id="ai-chat" aria-label="추천 결과 챗봇" aria-hidden="true">
     <div class="chat-head">
       <div class="ai-avatar">✦</div>
-      <div><h2>DB 근거 AI 상담</h2><p><i></i> catalog.sqlite · Ollama ID selector</p></div>
-      <button class="chat-close" id="chat-close" type="button" aria-label="AI 상담 닫기">×</button>
+      <div><h2>추천 결과 챗봇</h2><p><i></i> 추천된 3개 상품 · DB 근거 안내</p></div>
+      <button class="chat-close" id="chat-close" type="button" aria-label="챗봇 닫기">×</button>
     </div>
-    <div class="skin-context"><span>답변 범위</span><b>DB 값 · source_checked 근거만</b></div>
+    <div class="skin-context"><span>안내 범위</span><b>추천된 상품의 DB 정보만</b></div>
     <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
-    <div class="quick-questions" aria-label="빠른 질문">
-      <button type="button" data-chat-question="현재 추천 상품 가격을 알려줘">추천 상품 가격</button>
-      <button type="button" data-chat-question="현재 추천 상품 전성분을 알려줘">전성분 원문</button>
-      <button type="button" data-chat-question="현재 추천 상품의 검수된 성분 근거를 알려줘">검수된 성분 근거</button>
-    </div>
-    <form class="chat-form" id="chat-form">
-      <textarea id="chat-input" maxlength="500" rows="2" placeholder="DB 상품·가격·성분·근거를 질문하세요" aria-label="DB 근거 상담 질문"></textarea>
-      <button type="submit" aria-label="질문 전송">↑</button>
-    </form>
-    <p class="chat-foot">Ollama는 DB ID만 선택하며 최종 문장은 서버가 DB 값으로 조립합니다.</p>
+    <div class="chat-actions" id="chat-actions" aria-label="챗봇 선택 메뉴"></div>
+    <p class="chat-foot">버튼으로 선택한 추천 상품 정보만 DB에서 안내합니다.</p>
   </aside>
 
   <div class="pet-widget pet-widget-loading" id="pet-widget">
@@ -181,7 +173,6 @@
     </button>
     <div class="pet-popover" id="pet-popover"><div class="pet-popover-head"><b>피부요정</b><button type="button" class="pet-popover-link" data-nav="pet-home">전체보기 →</button></div><div id="pet-popover-stats"></div><div class="pet-chip-row small" id="pet-popover-chips"></div></div>
   </div>
-  <div class="pet-cursor-companion" id="pet-cursor-companion" aria-hidden="true"><div class="pet-cursor-sprite pet-sprite-loading" id="pet-cursor-sprite"></div></div>
   <div class="pet-yoga-modal-bg" id="pet-yoga-modal-bg"><div class="pet-yoga-modal"><div class="pet-raid-head"><div><small>FACE BEAT RAID</small><b id="pet-raid-timer">30.0</b></div><div class="pet-raid-score"><small>SCORE</small><b id="pet-raid-score">0</b></div><button type="button" id="pet-yoga-cancel-btn" aria-label="레이드 닫기">×</button></div><div class="pet-boss-row"><span class="pet-boss-icon" id="pet-boss-icon">👾</span><div><div class="pet-boss-label"><b>피로 몬스터</b><span id="pet-boss-hp-label">100 / 100</span></div><div class="pet-boss-track"><i id="pet-boss-hp"></i></div></div></div><div class="pet-yoga-stage"><img id="pet-yoga-stream" alt="Jetson 서버 카메라"><div class="pet-yoga-hud"><span class="pet-yoga-chip" id="pet-yoga-step">READY</span><span class="pet-yoga-chip combo" id="pet-raid-combo">COMBO 0</span><div class="pet-yoga-modal-sprite" id="pet-yoga-modal-sprite"></div></div><div class="pet-yoga-target-card" id="pet-yoga-target-card"><div class="pet-yoga-target" id="pet-yoga-target">모델 확인 중</div><div class="pet-yoga-prediction" id="pet-yoga-prediction">FACE BEAT 연결 대기</div><div class="pet-yoga-progress-track"><i id="pet-yoga-progress"></i></div></div><div class="pet-attack-flash" id="pet-attack-flash"></div></div><div class="pet-yoga-body" id="pet-yoga-body"><p class="pet-yoga-note">서버 카메라에서 인식한 표정으로 30초 안에 보스를 공격해요.</p><div class="pet-skill-legend"><span>🤨 눈썹</span><span>😄 볼</span><span>😗 입술</span><span>😮 BIG O</span></div></div></div></div>
   <div class="toast" id="toast" role="status"></div>
   <noscript>이 서비스는 설문 전송과 결과 표시를 위해 JavaScript가 필요합니다.</noscript>

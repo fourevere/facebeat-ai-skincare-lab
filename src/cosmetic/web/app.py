@@ -151,7 +151,7 @@ def create_app(
         try:
             body = ChatRequest.model_validate(request.get_json(silent=False))
         except (BadRequest, UnsupportedMediaType, ValidationError):
-            return _error("상담 요청 형식이 올바르지 않습니다.", 400, "invalid_chat_request")
+            return _error("챗봇 요청 형식이 올바르지 않습니다.", 400, "invalid_chat_request")
         result = chat_service.answer(body)
         return jsonify(result.model_dump(mode="json"))
 
