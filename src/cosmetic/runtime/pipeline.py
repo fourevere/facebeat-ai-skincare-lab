@@ -69,6 +69,7 @@ class AnalysisPipeline:
         self._survey_config = survey_config
         self.ready = False
         self._closed = False
+        self._prepared_capture: PreparedCapture | None = None
 
     def start(self) -> None:
         if self._closed:
@@ -81,6 +82,7 @@ class AnalysisPipeline:
             return
         self._closed = True
         self.ready = False
+        self._prepared_capture = None
         try:
             self.backend.close()
         finally:
@@ -101,6 +103,59 @@ class AnalysisPipeline:
 
     def camera_stream(self) -> Any:
         return self.backend.preview_stream()
+
+    def prepare_capture(self) -> dict[str, object]:
+        """촬영 시점의 프레임을 RAM에 임시 보관합니다."""
+
+        self._prepared_capture = None
+
+        try:
+            capture = self.backend.capture()
+        except CaptureRetakeError as exc:
+            return {
+                "status": "retake",
+                "reasons": list(exc.reasons),
+                "message": "얼굴 위치와 조명을 확인하고 다시 촬영해 주세요.",
+            }
+
+        try:
+            quality = self.wrapper.evaluate_quality(
+                capture.frames_bgr,
+                capture.model_crops_bgr,
+                capture.metadata,
+            )
+        except (TypeError, ValueError):
+            return {
+                "status": "retake",
+                "reasons": ["unaligned"],
+                "message": "정면 얼굴을 확인하지 못했습니다.",
+            }
+
+        if quality.status != "pass":
+            return {
+                "status": "retake",
+                "reasons": list(quality.reasons),
+                "message": "사진 품질을 확인하고 다시 촬영해 주세요.",
+            }
+
+        self._prepared_capture = capture
+
+        return {
+            "status": "ready",
+            "message": "사진 촬영이 완료되었습니다.",
+        }
+
+    def _consume_prepared_capture(self) -> PreparedCapture:
+        """저장한 촬영 프레임을 한 번만 사용합니다."""
+
+        capture = self._prepared_capture
+        self._prepared_capture = None
+
+        if capture is None:
+            raise CaptureRetakeError(("capture_required",))
+
+        return capture
+
 
     def _explain_recommendation(self, recommendation: Any) -> ExplanationResponse:
         if self._explain is not None:
@@ -172,7 +227,7 @@ class AnalysisPipeline:
             )
 
         try:
-            capture = self.backend.capture()
+            capture = self._consume_prepared_capture()
         except CaptureRetakeError as exc:
             return self._retake(exc.reasons)
         try:

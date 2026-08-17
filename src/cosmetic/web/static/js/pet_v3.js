@@ -236,6 +236,70 @@ function updateRaidHud(){
   petQs("#pet-boss-hp-label").textContent=`${Math.max(0,raid.hp)} / ${BOSS_MAX_HP}`;
 }
 
+function raidRank(victory, score) {
+  if (victory && score >= 1200) return "S";
+  if (victory && score >= 900) return "A";
+  if (victory) return "B";
+  if (score >= 500) return "C";
+  return "D";
+}
+
+function showRaidOutcome(victory) {
+  const stage = petQs(".pet-yoga-stage");
+
+  if (!stage) return;
+
+  stage
+    .querySelector(".raid-outcome-overlay")
+    ?.remove();
+
+  stage.classList.remove("raid-victory", "raid-defeat");
+  stage.classList.add(victory ? "raid-victory" : "raid-defeat");
+
+  const overlay = document.createElement("div");
+  overlay.className = "raid-outcome-overlay";
+
+  const particles = victory
+    ? Array.from(
+        { length: 18 },
+        (_, index) => `
+          <i
+            style="
+              --angle:${index * 20}deg;
+              --delay:${(index % 6) * 0.05}s;
+            "
+          ></i>
+        `
+      ).join("")
+    : "";
+
+  overlay.innerHTML = victory
+    ? `
+      <div class="raid-confetti">${particles}</div>
+
+      <div class="raid-victory-emblem">
+        <img
+          src="${petAsset("img/game/victory_badge.png")}"
+          alt=""
+        >
+        <strong>WIN!</strong>
+        <span>BOSS DEFEATED</span>
+      </div>
+    `
+    : `
+      <div class="raid-defeat-emblem">
+        <strong>TIME UP</strong>
+        <span>다시 표정 스킬에 도전하세요</span>
+      </div>
+    `;
+
+  stage.appendChild(overlay);
+
+  requestAnimationFrame(() => {
+    overlay.classList.add("show");
+  });
+}
+
 async function checkModel(){
   const response=await fetch("/api/face-yoga/status",{cache:"no-store"});const status=await response.json();
   if(!response.ok||status.ready===false||status.available===false)throw new Error("FACE BEAT 모델을 사용할 수 없습니다.");
@@ -294,19 +358,154 @@ function clockTick(){
   if(left<=0){finishRaid(false);return;}raidTimer=requestAnimationFrame(clockTick);
 }
 
-async function finishRaid(victory){
-  if(!raid?.running)return;raid.running=false;clearTimeout(inferTimer);cancelAnimationFrame(raidTimer);stopRaidCamera();
-  const result={score:raid.score,actions:raid.actions,victory};let saved=null;
-  try{saved=await saveRaidResult(result);}catch(error){console.error(error);}
-  if(victory){gamePlayer.play("jump",{onComplete:resumeIdleAll});petQs("#pet-boss-icon").textContent="💫";}else gamePlayer.play("hurt",{onComplete:resumeIdleAll});
-  petQs("#pet-yoga-target-card").style.display="none";
-  const reward=saved?.reward||{xp:0,coins:0};
-  petQs("#pet-yoga-body").innerHTML=`<div class="pet-yoga-done"><div class="pet-yoga-done-sprite" id="pet-yoga-done-sprite"></div><h3>${victory?"보스 격파!":"레이드 종료"}</h3><p>${victory?"표정 스킬로 피로 몬스터를 물리쳤어요!":"조금만 더 연습하면 보스를 쓰러뜨릴 수 있어요."}</p><div class="raid-result"><span>SCORE<b>${raid.score}</b></span><span>ATTACK<b>${raid.actions}</b></span><span>BEST COMBO<b>${raid.bestCombo}</b></span></div><p class="reward">EXP +${reward.xp} · COIN +${reward.coins}</p><div class="pet-yoga-actions"><button type="button" class="pet-ghost-btn" id="pet-yoga-retry-btn">다시 도전</button><button type="button" class="pet-ghost-btn" id="pet-yoga-close-result">닫기</button></div></div>`;
-  createSpritePlayer(petQs("#pet-yoga-done-sprite"),80).play(victory?"jump":"hurt");
-  petQs("#pet-yoga-retry-btn").addEventListener("click",beginRaid);petQs("#pet-yoga-close-result").addEventListener("click",closeYogaModal);
+async function finishRaid(victory) {
+  if (!raid?.running) return;
+
+  const finalScore = raid.score;
+  const finalActions = raid.actions;
+  const finalCombo = raid.bestCombo;
+  const rank = raidRank(victory, finalScore);
+
+  raid.running = false;
+
+  clearTimeout(inferTimer);
+  cancelAnimationFrame(raidTimer);
+  stopRaidCamera();
+
+  showRaidOutcome(victory);
+
+  petQs("#pet-yoga-step").textContent =
+    victory ? "VICTORY" : "TIME UP";
+
+  petQs("#pet-boss-icon").textContent =
+    victory ? "🏆" : "💤";
+
+  petQs("#pet-yoga-target-card").style.display = "none";
+
+  if (victory) {
+    gamePlayer.play("jump", {
+      onComplete: resumeIdleAll,
+    });
+  } else {
+    gamePlayer.play("hurt", {
+      onComplete: resumeIdleAll,
+    });
+  }
+
+  /*
+   * 서버 저장을 기다리기 전에 결과 화면부터 출력합니다.
+   * DB 응답이 느려도 검은 화면으로 멈추지 않습니다.
+   */
+  petQs("#pet-yoga-body").innerHTML = `
+    <div class="pet-yoga-done ${victory ? "victory" : "defeat"}">
+      <div
+        class="pet-yoga-done-sprite"
+        id="pet-yoga-done-sprite"
+      ></div>
+
+      <span class="raid-rank rank-${rank.toLowerCase()}">
+        RANK ${rank}
+      </span>
+
+      <h3>
+        ${victory ? "보스 격파!" : "레이드 종료"}
+      </h3>
+
+      <p>
+        ${
+          victory
+            ? "표정 스킬로 피로 몬스터를 물리쳤어요!"
+            : "보스의 체력이 남았어요. 다시 도전해 보세요!"
+        }
+      </p>
+
+      <div class="raid-result">
+        <span>
+          SCORE
+          <b>${finalScore}</b>
+        </span>
+
+        <span>
+          ATTACK
+          <b>${finalActions}</b>
+        </span>
+
+        <span>
+          BEST COMBO
+          <b>${finalCombo}</b>
+        </span>
+      </div>
+
+      <p class="reward" id="pet-raid-reward">
+        보상 저장 중…
+      </p>
+
+      <div class="pet-yoga-actions">
+        <button
+          type="button"
+          class="pet-ghost-btn"
+          id="pet-yoga-retry-btn"
+        >
+          다시 도전
+        </button>
+
+        <button
+          type="button"
+          class="pet-ghost-btn"
+          id="pet-yoga-close-result"
+        >
+          닫기
+        </button>
+      </div>
+    </div>
+  `;
+
+  createSpritePlayer(
+    petQs("#pet-yoga-done-sprite"),
+    80
+  ).play(victory ? "jump" : "hurt");
+
+  petQs("#pet-yoga-retry-btn")
+    .addEventListener("click", beginRaid);
+
+  petQs("#pet-yoga-close-result")
+    .addEventListener("click", closeYogaModal);
+
+  const result = {
+    score: finalScore,
+    actions: finalActions,
+    victory,
+  };
+
+  const rewardElement = petQs("#pet-raid-reward");
+
+  try {
+    const saved = await saveRaidResult(result);
+    const reward = saved?.reward;
+
+    if (reward) {
+      rewardElement.textContent =
+        `EXP +${reward.xp} · COIN +${reward.coins}`;
+      rewardElement.classList.add("reward-complete");
+    } else {
+      rewardElement.textContent = "레이드 기록 저장 완료";
+    }
+  } catch (error) {
+    console.error(error);
+    rewardElement.textContent =
+      "레이드 결과를 저장하지 못했습니다.";
+    rewardElement.classList.add("reward-error");
+  }
 }
 
 function resetRaidUI(){
+  const stage = petQs(".pet-yoga-stage");
+
+  stage?.classList.remove("raid-victory", "raid-defeat");
+  stage
+    ?.querySelector(".raid-outcome-overlay")
+    ?.remove();
+    
   petQs("#pet-yoga-target-card").style.display="block";petQs("#pet-boss-icon").textContent="👾";petQs("#pet-yoga-prediction").classList.remove("pet-model-error");
   petQs("#pet-yoga-body").innerHTML='<p class="pet-yoga-note">학습한 FACE BEAT 표정을 따라 하면 피부요정이 공격해요. 30초 안에 보스를 쓰러뜨려 보세요.</p><div class="pet-skill-legend"><span>🤨 눈썹</span><span>😄 볼</span><span>😗 입술</span><span>😮 BIG O</span></div>';
 }

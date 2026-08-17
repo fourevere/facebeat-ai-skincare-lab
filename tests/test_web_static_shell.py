@@ -39,7 +39,7 @@ def test_scripts_use_only_canonical_analysis_and_server_camera() -> None:
     pet_js = (STATIC / "js" / "pet_v3.js").read_text(encoding="utf-8")
     combined = TEMPLATE.read_text(encoding="utf-8") + app_js + pet_js
 
-    for required in ("/api/health", "/api/camera/stream", "/api/analyze"):
+    for required in ("/api/health", "/api/camera/stream", "/api/analyze", "/api/chat"):
         assert required in combined
     assert "/api/explanation/follow-up" in app_js
     for question in ("why_recommended", "evidence_detail", "limitations", "price_observed"):
@@ -49,12 +49,14 @@ def test_scripts_use_only_canonical_analysis_and_server_camera() -> None:
     assert '"/static/img/pet/' not in pet_js
     assert 'ANALYSIS_STEPS' in app_js and 'updateAnalysisProgress' in app_js
     for forbidden in (
-        "/api/chat", "?sample=1", "/video_feed", "getUserMedia", "FormData",
+        "?sample=1", "/video_feed", "getUserMedia", "FormData",
         "toBlob", "analysis_id", "products.json", "static/captures",
     ):
         assert forbidden not in combined
     for status in ("ready", "retake", "blocked", "no_candidates", "error", "busy"):
         assert status in app_js
+    assert 'id="main-nav"' not in combined
+    assert combined.count("data-open-ai-chat") == 3
 
 
 def test_skinrx_builds_only_survey_response_v2_q0_to_q7() -> None:

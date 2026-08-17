@@ -30,6 +30,7 @@ from cosmetic.runtime.photo_wrapper import ArtifactPaths, TrustedPhotoWrapper
 from cosmetic.runtime.pipeline import AnalysisPipeline
 from cosmetic.runtime.quality import load_photo_quality_policy
 from cosmetic.web import create_app
+from cosmetic.web.db_chat import DatabaseChatService
 
 BackendName = Literal["jetson", "fake-normal", "fake-retake"]
 
@@ -110,11 +111,17 @@ def run_server(
     # mutable, so it lives in a dedicated SQLite database created on demand.
     pet_path = (pet_database_path or root / "data" / "runtime" / "pet_state.sqlite3").resolve()
     pet_service = PetStateDB(pet_path)
+    chat_service = DatabaseChatService(
+        manifest_path=root / "data" / "processed" / "catalog.runtime.json",
+        policy=load_ollama_policy(root / "config" / "explanation.yaml"),
+    )
+    atexit.register(chat_service.close)
     app = create_app(
         pipeline,
         max_request_bytes=policy.server.max_request_bytes,
         pet_service=pet_service,
         face_yoga_service=(pipeline.backend if backend_name == "jetson" else None),
+        db_chat_service=chat_service,
     )
     serve(
         app,

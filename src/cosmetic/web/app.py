@@ -19,6 +19,8 @@ from cosmetic.web.contracts import (
     PetYogaCompleteRequest,
     WebAnalysisResult,
 )
+from cosmetic.web.db_chat import DatabaseChatService
+from cosmetic.web.db_chat_contracts import ChatRequest
 from cosmetic.web.follow_up import FollowUpStore, register_follow_up_route
 
 MAX_REQUEST_BYTES = 16 * 1024
@@ -77,6 +79,7 @@ def create_app(
     pet_service: object | None = None,
     face_yoga_service: object | None = None,
     follow_up_service: FollowUpStore | None = None,
+    db_chat_service: DatabaseChatService | None = None,
 ) -> Flask:
     """Create an app without opening a camera or starting model inference."""
 
@@ -93,6 +96,8 @@ def create_app(
     follow_up_store = follow_up_service or FollowUpStore()
     app.extensions["cosmetic_follow_up_store"] = follow_up_store
     register_follow_up_route(app, follow_up_store)
+    chat_service = db_chat_service or DatabaseChatService()
+    app.extensions["cosmetic_db_chat_service"] = chat_service
     operation_lock = Lock()
 
     @app.after_request
@@ -138,6 +143,17 @@ def create_app(
     @app.get("/api/camera/stream")
     def camera_stream() -> Response | tuple[Response, int]:
         return _camera_response(runtime)
+
+    @app.post("/api/chat")
+    def database_chat() -> tuple[Response, int] | Response:
+        if not request.is_json:
+            return _error("JSON 요청만 허용됩니다.", 415, "json_required")
+        try:
+            body = ChatRequest.model_validate(request.get_json(silent=False))
+        except (BadRequest, UnsupportedMediaType, ValidationError):
+            return _error("상담 요청 형식이 올바르지 않습니다.", 400, "invalid_chat_request")
+        result = chat_service.answer(body)
+        return jsonify(result.model_dump(mode="json"))
 
     @app.get("/api/pet")
     def pet_state() -> tuple[Response, int] | Response:
@@ -231,6 +247,65 @@ def create_app(
             return _error("표정 분석을 완료하지 못했습니다.", 500, "facebeat_failed")
         finally:
             operation_lock.release()
+
+
+
+    @app.post("/api/capture")
+    def prepare_capture() -> tuple[Response, int] | Response:
+        if runtime is None:
+            return _error(
+                "촬영 런타임을 사용할 수 없습니다.",
+                503,
+                "runtime_unavailable",
+            )
+
+        provider = getattr(runtime, "prepare_capture", None)
+        if not callable(provider):
+            return _error(
+                "촬영 기능을 사용할 수 없습니다.",
+                503,
+                "capture_unavailable",
+            )
+
+        if not operation_lock.acquire(blocking=False):
+            return (
+                jsonify(
+                    status="busy",
+                    message="다른 촬영 또는 분석이 진행 중입니다.",
+                    reasons=["busy"],
+                ),
+                409,
+            )
+
+        try:
+            result = provider()
+
+            if not isinstance(result, Mapping):
+                raise TypeError("capture result must be a mapping")
+
+            status = result.get("status")
+
+            if status == "ready":
+                return jsonify(dict(result))
+
+            if status == "retake":
+                return jsonify(dict(result)), 422
+
+            raise ValueError("invalid capture status")
+
+        except Exception:
+            return _error(
+                "사진 촬영을 완료하지 못했습니다.",
+                500,
+                "capture_failed",
+            )
+
+        finally:
+            operation_lock.release()
+
+
+
+
 
     @app.post("/api/analyze")
     def analyze() -> tuple[Response, int] | Response:

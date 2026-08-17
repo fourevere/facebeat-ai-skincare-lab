@@ -15,7 +15,7 @@ max_face_center_offset_ratio: 0.25
 
 # Blur is measured on each grayscale full-face crop using a small discrete
 # Laplacian.  Exposure metrics use the same grayscale crop on the 0..255 scale.
-min_laplacian_variance: 80.0
+min_laplacian_variance: 35.0
 min_mean_luminance: 45.0
 max_mean_luminance: 210.0
 dark_luminance_threshold: 20

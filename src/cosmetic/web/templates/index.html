@@ -23,9 +23,8 @@
         <button type="button" class="active" data-category="beauty">📷 피부 분석</button>
         <button type="button" data-category="game">🧚 피부요정</button>
       </div>
-      <button class="header-cta" type="button" data-nav="capture">무료 분석 시작</button>
+      <button class="header-cta" type="button" data-open-ai-chat>AI 상담</button>
     </header>
-    <div class="category-bar"><nav class="main-nav" id="main-nav" aria-label="주요 메뉴"></nav></div>
 
     <section class="home-page screen-page" data-screen="home">
       <div class="home-hero">
@@ -69,7 +68,8 @@
             <img id="camera-stream" src="/api/camera/stream" alt="Jetson 웹캠 실시간 미리보기">
             <div class="camera-placeholder" id="camera-placeholder"><div class="camera-icon"><span></span></div><h2>카메라를 연결하고 있어요</h2><p>잠시 후 얼굴 가이드가 표시됩니다.</p></div>
             <div class="face-guide" id="face-guide"><span></span><span></span><span></span><span></span></div>
-            <div class="camera-status" id="camera-status" role="status">런타임 확인 중</div>
+            <button class="camera-status camera-chat-trigger" type="button" data-open-ai-chat>✦ AI 상담</button>
+            <p class="sr-only" id="camera-runtime-status" role="status" aria-live="polite">런타임 확인 중</p>
           </div>
           <p class="camera-error" id="camera-error" hidden></p>
           <div class="capture-actions"><button class="primary-button" id="camera-button" type="button" disabled>설문 작성하기</button></div>
@@ -96,7 +96,17 @@
         <small id="analysis-progress-copy">피부요정이 분석 준비를 하고 있어요.</small>
       </div>
       <div class="scan-card">
-        <div class="scan-visual"><div class="sample-face"><span>⌣</span></div><div class="scan-line"></div><div class="scan-grid"></div><span class="scan-label">SKIN FAIRY · REQUEST LOCAL</span></div>
+        <div class="scan-visual">
+          <img
+            id="analysis-preview"
+            class="camera-preview"
+            alt="분석 중인 얼굴 미리보기"
+          >
+        
+          <div class="scan-grid" aria-hidden="true"></div>
+          <div class="scan-line" aria-hidden="true"></div>
+          <span class="scan-label">SKIN FAIRY · REQUEST LOCAL</span>
+        </div>
         <div>
           <div class="analysis-fairy-guide"><div class="analysis-fairy-sprite pet-sprite-loading" id="analysis-pet-sprite" aria-label="피부요정 상태 불러오는 중"></div><span>피부요정이 분석 단계를 안내해요</span></div>
           <div class="analysis-list" id="analysis-list"></div>
@@ -112,7 +122,24 @@
     <section class="result-page screen-page" data-screen="result" hidden>
       <div class="result-heading"><div><p class="section-kicker">RULE-BASED TOP 3</p><h1>분석 결과와 맞춤 추천이에요</h1><p>실측 가능한 피부 축과 검수된 상품 근거만 표시합니다.</p></div><button type="button" data-nav="capture">↻ 다시 분석하기</button></div>
       <div class="result-layout single-result"><div class="result-content">
-        <article class="summary-card"><div class="result-photo"><div class="sample-face compact"><span>⌣</span></div><span>NO PHOTO STORED</span></div><div class="summary-copy"><span class="summary-badge">요청 내 분석 결과</span><h2>측정된 피부 요약</h2><p>화면에 표시된 값은 모델 출력의 요약이며 의료 진단이 아닙니다.</p><div class="metric-grid compact-metrics" id="metric-grid"></div></div></article>
+        <article class="summary-card">
+          <div class="result-photo">
+            <img
+              id="result-preview"
+              class="camera-preview"
+              alt="분석한 얼굴 미리보기"
+            >
+            <span>PREVIEW · NOT STORED</span>
+          </div>
+        
+          <div class="summary-copy">
+            <span class="summary-badge">요청 내 분석 결과</span>
+            <h2>측정된 피부 요약</h2>
+            <p>화면에 표시된 값은 모델 출력의 요약이며 의료 진단이 아닙니다.</p>
+            <div class="metric-grid compact-metrics" id="metric-grid"></div>
+          </div>
+        </article>
+        
         <section class="product-section" id="recommendations"><div class="content-title"><div><p class="section-kicker">PERSONALIZED PICKS</p><h2>맞춤 화장품 추천</h2></div><span>catalog.sqlite · grounded evidence</span></div><div class="product-list" id="product-list"></div><div class="result-notices"><ul id="notice-list"></ul></div></section>
       </div></div>
     </section>
@@ -126,6 +153,27 @@
       <p class="pet-home-note">스탯은 실제 피부 상태가 아니라 습관을 시각화한 재미 요소입니다.</p><p class="pet-home-credit">Dino sprites by <a href="https://demching.itch.io/dino-family" target="_blank" rel="noopener">DemChing</a>, based on Dino Characters by @ScissorMarks · CC BY 4.0</p>
     </section>
   </main>
+
+  <div class="ai-chat-backdrop" id="ai-chat-backdrop" aria-hidden="true"></div>
+  <aside class="chat-panel ai-chat-drawer" id="ai-chat" aria-label="DB 근거 AI 상담" aria-hidden="true">
+    <div class="chat-head">
+      <div class="ai-avatar">✦</div>
+      <div><h2>DB 근거 AI 상담</h2><p><i></i> catalog.sqlite · Ollama ID selector</p></div>
+      <button class="chat-close" id="chat-close" type="button" aria-label="AI 상담 닫기">×</button>
+    </div>
+    <div class="skin-context"><span>답변 범위</span><b>DB 값 · source_checked 근거만</b></div>
+    <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+    <div class="quick-questions" aria-label="빠른 질문">
+      <button type="button" data-chat-question="현재 추천 상품 가격을 알려줘">추천 상품 가격</button>
+      <button type="button" data-chat-question="현재 추천 상품 전성분을 알려줘">전성분 원문</button>
+      <button type="button" data-chat-question="현재 추천 상품의 검수된 성분 근거를 알려줘">검수된 성분 근거</button>
+    </div>
+    <form class="chat-form" id="chat-form">
+      <textarea id="chat-input" maxlength="500" rows="2" placeholder="DB 상품·가격·성분·근거를 질문하세요" aria-label="DB 근거 상담 질문"></textarea>
+      <button type="submit" aria-label="질문 전송">↑</button>
+    </form>
+    <p class="chat-foot">Ollama는 DB ID만 선택하며 최종 문장은 서버가 DB 값으로 조립합니다.</p>
+  </aside>
 
   <div class="pet-widget pet-widget-loading" id="pet-widget">
     <button type="button" class="pet-bubble" id="pet-widget-bubble" aria-label="피부요정 열기 또는 드래그해서 이동" title="클릭: 상태 보기 · 드래그: 이동">

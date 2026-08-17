@@ -1,12 +1,21 @@
 "use strict";
 
-const state = { screen: "home", category: "beauty", result: null, followUp: null, ready: false, camera: false, busy: false };
+const state = {
+  screen: "home",
+  category: "beauty",
+  result: null,
+  followUp: null,
+  ready: false,
+  camera: false,
+  previewUrl: null,
+  captureReady: false,
+  busy: false,
+  messages: [],
+  chatLoading: false,
+};
 const qs = (selector) => document.querySelector(selector);
 const qsa = (selector) => Array.from(document.querySelectorAll(selector));
-const NAV = {
-  beauty: [{ id: "home", label: "홈" }, { id: "capture", label: "피부 분석" }, { id: "skin-rx", label: "안전 설문" }, { id: "result", label: "추천 결과" }],
-  game: [{ id: "pet-home", label: "피부요정" }],
-};
+const CHAT_REFUSAL = "DB에서 확인 가능한 근거가 없어 답변할 수 없습니다.";
 const ANALYSIS_STEPS = [
   ["사진 품질 확인", "얼굴 위치·밝기·선명도와 5개 프레임을 확인해요."],
   ["TensorRT 피부 분석", "여드름과 유·수분 경향을 GPU 엔진으로 분석해요."],
@@ -39,17 +48,10 @@ function toast(message) {
   window.setTimeout(() => box.classList.remove("show"), 2200);
 }
 
-function renderNav() {
-  const nav = qs("#main-nav");
-  nav.innerHTML = NAV[state.category].map((item) => `<button type="button" data-nav="${item.id}">${item.label}</button>`).join("");
-  nav.querySelectorAll("[data-nav]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.nav)));
-}
-
 function showScreen(screen) {
   state.screen = screen;
   qsa(".screen-page").forEach((page) => { page.hidden = page.dataset.screen !== screen; });
   qs("#app").className = `app screen-${screen}`;
-  qsa("#main-nav [data-nav]").forEach((button) => button.classList.toggle("active", button.dataset.nav === screen));
   document.dispatchEvent(new CustomEvent("app:screenchange", { detail: { screen } }));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -64,14 +66,12 @@ function navigate(target) {
 function switchCategory(category, move = true) {
   state.category = category === "game" ? "game" : "beauty";
   qsa("[data-category]").forEach((button) => button.classList.toggle("active", button.dataset.category === state.category));
-  renderNav();
   if (move) showScreen(state.category === "game" ? "pet-home" : "home");
 }
 
 function cameraStatus(message, kind = "") {
-  const status = qs("#camera-status");
+  const status = qs("#camera-runtime-status");
   status.textContent = message;
-  status.className = `camera-status ${kind}`;
   qs("#camera-dot").classList.toggle("online", kind === "online");
   qs("#camera-button").disabled = !(state.ready && state.camera) || state.busy;
 }
@@ -94,6 +94,9 @@ const REASONS = {
   face_not_centered: "얼굴을 가이드 중앙에 맞춰 주세요.", occluded: "얼굴을 가리는 물체를 치워 주세요.", unaligned: "정면 얼굴을 확인하지 못했습니다.",
   insufficient_frames: "분석할 프레임이 부족합니다.", severe_current_symptoms: "심한 증상 때문에 추천을 중단했습니다.",
   safety_answer_required: "안전 확인 응답이 필요합니다.", busy: "다른 분석을 처리하고 있습니다.",
+  capture_required: "먼저 촬영하기 버튼으로 사진을 촬영해 주세요.",
+  capture_failed: "사진 촬영에 실패했습니다.",
+  capture_unavailable: "촬영 기능을 사용할 수 없습니다.",
 };
 
 function showMessage(result) {
@@ -118,6 +121,75 @@ function metricCard(label, value) {
   return `<div class="metric-card"><div><b>${label}</b><span>모델 요약</span></div><strong>${percent}<small>/100</small></strong><div class="metric-track"><i class="good" style="width:${percent}%"></i></div></div>`;
 }
 
+function acneGradeFromScore(value) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return null;
+
+  /*
+   * 내부 매핑:
+   * 0.25 → Grade 0
+   * 0.50 → Grade 1
+   * 0.75 → Grade 2
+   * 1.00 → Grade 3
+   */
+  if (number >= 0 && number <= 1) {
+    return Math.max(0, Math.min(3, Math.round(number * 4) - 1));
+  }
+
+  return Math.max(0, Math.min(3, Math.round(number)));
+}
+
+function acneGradeCard(value) {
+  const grade = acneGradeFromScore(value);
+
+  if (grade === null) return "";
+
+  const labels = [
+    { name: "경미", description: "Grade 0 · 낮은 여드름 경향" },
+    { name: "보통", description: "Grade 1 · 보통 여드름 경향" },
+    { name: "심함", description: "Grade 2 · 높은 여드름 경향" },
+    { name: "매우 심함", description: "Grade 3 · 매우 높은 여드름 경향" },
+  ];
+
+  const segments = Array.from(
+    { length: 4 },
+    (_, index) => `
+      <span class="${index <= grade ? "active" : ""}">
+        ${index}
+      </span>
+    `
+  ).join("");
+
+  return `
+    <div class="metric-card acne-grade-card level-${grade}">
+      <div class="acne-grade-head">
+        <div>
+          <b>여드름 등급</b>
+          <span>모델 분류 결과</span>
+        </div>
+
+        <strong>
+          ${grade}
+          <small>/3</small>
+        </strong>
+      </div>
+
+      <div class="acne-grade-track">
+        ${segments}
+      </div>
+
+      <p>
+        <b>${labels[grade].name}</b>
+        <span>${labels[grade].description}</span>
+      </p>
+    </div>
+  `;
+}
+
+
+
+
 function evidenceDetails(product) {
   const blocks = (product.evidence || []).map((item) => {
     const limits = (item.limitations || []).map((value) => `<li>${escapeHtml(value)}</li>`).join("");
@@ -131,10 +203,18 @@ function productCard(product) {
   const image = product.image_url
     ? `<img src="${safeUrl(product.image_url)}" alt="${escapeHtml(product.name)} 제품 이미지" loading="lazy" referrerpolicy="no-referrer">`
     : "<span>이미지 없음</span>";
-  const reasons = (product.explanation_ko || []).map((value) => `<p>${escapeHtml(value)}</p>`).join("");
-  const date = new Date(product.price_observed_at).toLocaleDateString("ko-KR");
+  const reasons = (product.explanation_ko || [])
+  .filter((value) =>
+    !value.includes("관측 시각") &&
+    !value.includes("수집 당시 관측 가격")
+  )
+  .map((value) => `<p>${escapeHtml(value)}</p>`)
+  .join("");
   const questions = state.followUp ? `<div class="follow-up" data-product-id="${escapeHtml(product.product_id)}"><b>이 상품 더 확인하기</b><div><button type="button" data-question-id="why_recommended">왜 추천?</button><button type="button" data-question-id="evidence_detail">근거 요약</button><button type="button" data-question-id="limitations">근거 한계</button><button type="button" data-question-id="price_observed">관측 가격</button></div><p class="follow-up-answer" aria-live="polite"></p></div>` : "";
-  return `<article class="product-card"><div class="product-rank"><b>0${Number(product.rank)}</b><span>TOP</span></div><div class="product-pack product-image">${image}</div><div class="product-copy"><small>${escapeHtml(product.category)} · ${escapeHtml(product.brand)}</small><h3>${escapeHtml(product.name)}</h3>${reasons}${evidenceDetails(product)}${questions}</div><div class="match-score"><span>추천 점수</span><b>${Number(product.score).toFixed(3)}</b><small>${escapeHtml(date)} 관측<br>${Number(product.price).toLocaleString("ko-KR")}원</small><a href="${safeUrl(product.url)}" target="_blank" rel="noopener noreferrer">상품 확인 →</a></div></article>`;
+  return `<article class="product-card"><div class="product-rank"><b>0${Number(product.rank)}</b><span>TOP</span></div><div class="product-pack product-image">${image}</div><div class="product-copy"><small>${escapeHtml(product.category)} · ${escapeHtml(product.brand)}</small><h3>${escapeHtml(product.name)}</h3>${reasons}${evidenceDetails(product)}${questions}</div><div class="match-score">
+  <small>${Number(product.price).toLocaleString("ko-KR")}원</small>
+  <a href="${safeUrl(product.url)}" target="_blank" rel="noopener noreferrer">상품 확인 →</a>
+</div></article>`;
 }
 
 async function askFollowUp(container, questionId) {
@@ -152,8 +232,19 @@ async function askFollowUp(container, questionId) {
 
 function renderResult(result) {
   const summary = result.photo_summary || {};
-  const metrics = [["사진 품질", summary.image_quality], ["유분 경향", summary.oiliness], ["여드름 경향", summary.acne]];
-  qs("#metric-grid").innerHTML = metrics.filter(([, value]) => typeof value === "number").map(([label, value]) => metricCard(label, value)).join("");
+  const metricGrid = qs("#metric-grid");
+  const cards = [];
+
+  if (typeof summary.oiliness === "number") {
+    cards.push(metricCard("유분 경향", summary.oiliness));
+  }
+
+  if (typeof summary.acne === "number") {
+    cards.push(acneGradeCard(summary.acne));
+  }
+
+  metricGrid.classList.add("two-metrics");
+  metricGrid.innerHTML = cards.join("");
   state.followUp = result.follow_up_context || null;
   qs("#product-list").innerHTML = result.items.map(productCard).join("");
   qsa("#product-list .product-image img").forEach((image) => image.addEventListener("error", () => {
@@ -191,10 +282,118 @@ function wait(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
+function captureCameraPreview() {
+  const stream = qs("#camera-stream");
+  if (!stream?.naturalWidth || !stream?.naturalHeight) return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = stream.naturalWidth;
+  canvas.height = stream.naturalHeight;
+
+  const context = canvas.getContext("2d");
+  context.drawImage(stream, 0, 0, canvas.width, canvas.height);
+
+  return canvas.toDataURL("image/jpeg", 0.86);
+}
+
+function updateCameraPreviews() {
+  state.previewUrl = captureCameraPreview();
+
+  ["#analysis-preview", "#result-preview"].forEach((selector) => {
+    const image = qs(selector);
+    if (!image) return;
+
+    if (state.previewUrl) {
+      image.src = state.previewUrl;
+      image.hidden = false;
+    } else {
+      image.hidden = true;
+    }
+  });
+}
+
+async function prepareCapture() {
+  if (state.busy) return;
+
+  if (state.captureReady) {
+    navigate("skin-rx");
+    return;
+  }
+
+  const button = qs("#camera-button");
+  const clickedPreview = captureCameraPreview();
+
+  state.busy = true;
+  button.disabled = true;
+  button.textContent = "촬영 중…";
+  cameraStatus("사진을 촬영하고 있어요.");
+
+  try {
+    const response = await fetch("/api/capture", {
+      method: "POST",
+      cache: "no-store",
+    });
+
+    const result = await response.json().catch(() => ({
+      status: "error",
+      message: "촬영 결과를 확인하지 못했습니다.",
+    }));
+
+    if (!response.ok || result.status !== "ready") {
+      state.captureReady = false;
+      state.previewUrl = null;
+
+      showMessage({
+        status: result.status || "error",
+        message: result.message || "사진을 촬영하지 못했습니다.",
+        reasons: result.reasons || ["capture_failed"],
+      });
+      return;
+    }
+
+    state.captureReady = true;
+    state.previewUrl = clickedPreview;
+
+    ["#analysis-preview", "#result-preview"].forEach((selector) => {
+      const image = qs(selector);
+      if (!image || !state.previewUrl) return;
+
+      image.src = state.previewUrl;
+      image.hidden = false;
+    });
+
+    /*
+     * 촬영 화면의 실시간 카메라를 촬영 사진으로 정지시킵니다.
+     * 사용자가 실제로 찍힌 모습을 확인할 수 있습니다.
+     */
+    const cameraStream = qs("#camera-stream");
+    if (cameraStream && state.previewUrl) {
+      cameraStream.src = state.previewUrl;
+    }
+
+    button.textContent = "이 사진으로 설문하기";
+    toast(result.message || "촬영이 완료되었습니다.");
+  } catch (_error) {
+    state.captureReady = false;
+    state.previewUrl = null;
+
+    showMessage({
+      status: "error",
+      message: "Jetson 촬영 서버에 연결할 수 없습니다.",
+      reasons: ["capture_failed"],
+    });
+  } finally {
+    state.busy = false;
+    button.disabled = !(state.ready && state.camera);
+  }
+}
+
 async function startAnalysis(survey) {
   if (state.busy) return;
   state.busy = true;
   qs("#camera-button").disabled = true;
+  
+  //updateCameraPreviews();
   showScreen("analyzing");
 
   let progress = 4;
@@ -237,14 +436,118 @@ async function startAnalysis(survey) {
   }
 }
 
+function openAiChat() {
+  qs("#ai-chat").classList.add("open");
+  qs("#ai-chat").setAttribute("aria-hidden", "false");
+  qs("#ai-chat-backdrop").classList.add("open");
+  qs("#ai-chat-backdrop").setAttribute("aria-hidden", "false");
+  document.body.classList.add("chat-open");
+  renderChatMessages();
+  window.setTimeout(() => qs("#chat-input").focus(), 120);
+}
+
+function closeAiChat() {
+  qs("#ai-chat").classList.remove("open");
+  qs("#ai-chat").setAttribute("aria-hidden", "true");
+  qs("#ai-chat-backdrop").classList.remove("open");
+  qs("#ai-chat-backdrop").setAttribute("aria-hidden", "true");
+  document.body.classList.remove("chat-open");
+}
+
+function renderChatMessages(typing = false) {
+  const box = qs("#chat-messages");
+  if (!state.messages.length && !typing) {
+    box.innerHTML = '<p class="chat-empty">상품명·가격·전성분·사용법·주의사항·검수된 성분 근거만 답변할 수 있습니다.</p>';
+    return;
+  }
+  box.innerHTML = state.messages.map((message) => {
+    const sources = (message.sources || []).map((source) =>
+      `<a href="${safeUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)} 근거 보기</a>`
+    ).join("");
+    return `<div class="message ${message.role}"><span>${message.role === "assistant" ? "DB" : "나"}</span><div><p>${escapeHtml(message.content)}</p>${sources ? `<div class="chat-sources">${sources}</div>` : ""}</div></div>`;
+  }).join("");
+  if (typing) {
+    box.insertAdjacentHTML("beforeend", '<div class="message assistant"><span>DB</span><div><p class="typing"><i></i><i></i><i></i></p></div></div>');
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+async function askAI(question) {
+  const value = String(question || "").trim();
+  if (!value || state.chatLoading) return;
+  state.messages.push({ role: "user", content: value, sources: [] });
+  state.chatLoading = true;
+  qs("#chat-input").value = "";
+  qs("#chat-form button").disabled = true;
+  renderChatMessages(true);
+  try {
+    const contextProductIds = (state.result?.items || [])
+      .map((item) => item.product_id)
+      .filter(Boolean)
+      .slice(0, 3);
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: value, context_product_ids: contextProductIds }),
+    });
+    const result = await response.json();
+    if (!response.ok || !["ready", "unsupported"].includes(result.status)) {
+      throw new Error("invalid_db_chat_response");
+    }
+    state.messages.push({
+      role: "assistant",
+      content: result.status === "ready" ? result.message : CHAT_REFUSAL,
+      sources: result.status === "ready" && Array.isArray(result.sources) ? result.sources : [],
+    });
+  } catch (_error) {
+    state.messages.push({ role: "assistant", content: CHAT_REFUSAL, sources: [] });
+  } finally {
+    state.chatLoading = false;
+    qs("#chat-form button").disabled = false;
+    renderChatMessages();
+  }
+}
+
 qsa("[data-nav]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.nav)));
 qsa("[data-category]").forEach((button) => button.addEventListener("click", () => switchCategory(button.dataset.category)));
 qsa("[data-scroll]").forEach((button) => button.addEventListener("click", () => qs(`#${button.dataset.scroll}`)?.scrollIntoView({ behavior: "smooth" })));
-qs("#camera-button").addEventListener("click", () => navigate("skin-rx"));
+qsa("[data-open-ai-chat]").forEach((button) => button.addEventListener("click", openAiChat));
+qsa("[data-chat-question]").forEach((button) => button.addEventListener("click", () => askAI(button.dataset.chatQuestion)));
+qs("#chat-close").addEventListener("click", closeAiChat);
+qs("#ai-chat-backdrop").addEventListener("click", closeAiChat);
+qs("#chat-form").addEventListener("submit", (event) => { event.preventDefault(); askAI(qs("#chat-input").value); });
+qs("#chat-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    askAI(event.currentTarget.value);
+  }
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeAiChat(); });
+qs("#camera-button").addEventListener("click", prepareCapture);
 qs("#camera-stream").addEventListener("load", () => { state.camera = true; qs("#camera-view").classList.add("live"); qs("#camera-placeholder").hidden = true; cameraStatus(state.ready ? "Jetson·카메라 준비됨" : "카메라 연결됨", state.ready ? "online" : ""); });
 qs("#camera-stream").addEventListener("error", () => { state.camera = false; qs("#camera-view").classList.remove("live"); qs("#camera-placeholder").hidden = false; cameraStatus("카메라 확인 필요", "error"); });
 
 Object.assign(window, { state, navigate, switchCategory, startAnalysis, toast });
-renderNav();
 showScreen("home");
 checkHealth();
+renderChatMessages();
+
+
+const analysisScanLine = document.querySelector(".scan-line");
+
+if (analysisScanLine) {
+  analysisScanLine.style.animation = "none";
+
+  analysisScanLine.animate(
+    [
+      { top: "9%" },
+      { top: "88%" },
+      { top: "9%" },
+    ],
+    {
+      duration: 1650,
+      iterations: Infinity,
+      easing: "ease-in-out",
+    }
+  );
+}

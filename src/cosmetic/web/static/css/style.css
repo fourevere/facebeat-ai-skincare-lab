@@ -176,13 +176,79 @@ button { cursor: pointer; }
 .master-progress i { display: block; height: 100%; background: linear-gradient(90deg,#a775d1,#66369d); border-radius: 5px; transition: width .22s ease; }
 .analysis-copy small { color: #998da0; font-size: 10px; }
 .scan-card { min-height: 520px; padding: 22px; display: grid; grid-template-columns: .88fr 1.12fr; gap: 28px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 25px; box-shadow: 0 24px 60px rgba(64,35,91,.11); }
-.scan-visual { height: 430px; position: relative; display: grid; place-items: center; overflow: hidden; background: linear-gradient(150deg,#dbcbe3,#baa7ca); border-radius: 18px; }
-.scan-visual img { width: 100%; height: 100%; object-fit: cover; }
-.sample-face { width: 180px; height: 238px; z-index: 1; display: grid; place-items: center; color: #775984; background: linear-gradient(145deg,#ddc4d9,#ab8eb0); border-radius: 48% 48% 44% 44%; box-shadow: inset -16px -12px 28px rgba(66,40,73,.14),0 17px 25px rgba(70,42,81,.12); font-size: 58px; }
-.scan-grid { position: absolute; inset: 0; z-index: 2; background-image: linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px); background-size: 38px 38px; }
-.scan-line { position: absolute; z-index: 4; left: 4%; right: 4%; height: 2px; background: #f3d8ff; box-shadow: 0 0 15px 5px #a55bd0; animation: scan 1.65s infinite ease-in-out; }
-.scan-label { position: absolute; left: 12px; bottom: 12px; z-index: 5; padding: 6px 9px; color: #fff; background: rgba(57,32,70,.66); border-radius: 12px; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
-@keyframes scan { 0%,100% { top: 9%; } 50% { top: 88%; } }
+.scan-visual {
+  position: relative;
+  height: 430px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(150deg, #dbcbe3, #baa7ca);
+  border-radius: 18px;
+}
+
+.scan-visual img,
+.scan-visual .camera-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.scan-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .35) 1px, transparent 1px);
+  background-size: 38px 38px;
+}
+
+.scan-line {
+  position: absolute;
+  top: 9%;
+  left: 4%;
+  right: 4%;
+  z-index: 4;
+  height: 3px;
+  pointer-events: none;
+  background: #f3d8ff;
+  box-shadow:
+    0 0 10px 3px rgba(165, 91, 208, .9),
+    0 0 22px 7px rgba(165, 91, 208, .45);
+  animation: lumi-scan-sweep 1.65s ease-in-out infinite;
+  will-change: top;
+}
+
+.scan-label {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+  padding: 6px 9px;
+  color: #fff;
+  background: rgba(57, 32, 70, .66);
+  border-radius: 12px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+@keyframes lumi-scan-sweep {
+  0%,
+  100% {
+    top: 9%;
+  }
+
+  50% {
+    top: 88%;
+  }
+}
 .analysis-list { padding-right: 13px; }
 .analysis-item { display: grid; grid-template-columns: 39px 1fr 22px; gap: 13px; align-items: center; padding: 18px 0; border-bottom: 1px solid #eee8f1; opacity: .38; }
 .analysis-item.current, .analysis-item.complete { opacity: 1; }

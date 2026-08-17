@@ -43,3 +43,211 @@
   .pet-yoga-stage { aspect-ratio:4/3; }
   .pet-skill-legend { grid-template-columns:repeat(2,1fr); }
 }
+
+
+.pet-yoga-stage {
+  overflow: hidden;
+}
+
+.raid-outcome-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(122, 69, 177, 0.34),
+      rgba(7, 4, 11, 0.94) 68%
+    );
+  transform: scale(1.08);
+  transition:
+    opacity 0.25s ease,
+    transform 0.4s cubic-bezier(.2, .9, .25, 1.25);
+}
+
+.raid-outcome-overlay.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.raid-victory-emblem,
+.raid-defeat-emblem {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.raid-victory-emblem img {
+  width: clamp(125px, 35%, 175px);
+  height: auto;
+  margin-bottom: -28px;
+  image-rendering: pixelated;
+  animation: raid-badge-enter 0.65s
+    cubic-bezier(.2, 1.1, .35, 1.25) both;
+  filter:
+    drop-shadow(0 0 12px rgba(255, 220, 89, 0.8))
+    drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45));
+}
+
+.raid-victory-emblem strong,
+.raid-defeat-emblem strong {
+  color: #fff4ad;
+  font-family: "메이플스토리", sans-serif;
+  font-size: clamp(42px, 12vw, 68px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 4px 0 #754292,
+    0 8px 20px rgba(0, 0, 0, 0.75);
+  animation: raid-title-enter 0.55s 0.2s both;
+}
+
+.raid-victory-emblem span,
+.raid-defeat-emblem span {
+  margin-top: 9px;
+  color: #e8d9f5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.raid-defeat-emblem strong {
+  color: #ddd0e7;
+  font-size: clamp(34px, 10vw, 54px);
+}
+
+.raid-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.raid-confetti i {
+  --angle: 0deg;
+  --delay: 0s;
+
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  background: #ffe36e;
+  opacity: 0;
+  animation: raid-confetti-burst 1.25s
+    var(--delay) ease-out forwards;
+}
+
+.raid-confetti i:nth-child(3n) {
+  background: #d889ff;
+}
+
+.raid-confetti i:nth-child(3n + 1) {
+  background: #fff;
+}
+
+.raid-rank {
+  display: inline-flex;
+  margin-bottom: 8px;
+  padding: 5px 13px;
+  color: #25142e;
+  background: #ffe36e;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  box-shadow: 0 5px 15px rgba(255, 218, 82, 0.25);
+}
+
+.raid-rank.rank-s {
+  color: #fff;
+  background: linear-gradient(90deg, #ffbc3e, #c16cff);
+}
+
+.pet-yoga-done.victory h3 {
+  color: #fff3a4;
+}
+
+.pet-yoga-done .reward {
+  min-height: 18px;
+}
+
+.pet-yoga-done .reward-complete {
+  animation: raid-reward-pop 0.55s ease both;
+}
+
+.pet-yoga-done .reward-error {
+  color: #ff9db2;
+}
+
+@keyframes raid-badge-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(25px) scale(0.3) rotate(-14deg);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-5px) scale(1.12) rotate(3deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@keyframes raid-title-enter {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes raid-confetti-burst {
+  0% {
+    opacity: 1;
+    transform:
+      rotate(var(--angle))
+      translateY(0)
+      rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      rotate(var(--angle))
+      translateY(-185px)
+      rotate(540deg);
+  }
+}
+
+@keyframes raid-reward-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  65% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

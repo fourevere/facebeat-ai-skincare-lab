@@ -30,7 +30,7 @@ html, body { min-width: 320px; overflow-x: hidden; }
 @keyframes pet-cursor-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
 
 @media (max-width:1050px) { .home-hero { max-width:none; } }
-@media (max-width:760px) { .topbar { grid-template-columns:auto 1fr; gap:12px; } .category-switch { justify-self:end; } .header-cta { display:none; } }
+@media (max-width:760px) { .topbar { grid-template-columns:auto 1fr auto; gap:8px; } .category-switch { justify-self:center; } .header-cta { display:block; } }
 @media (max-width:480px) { .topbar { padding-inline:12px; } .brand { font-size:12px; gap:6px; } .brand-mark { width:26px; height:26px; } .category-switch button { padding:7px 9px; font-size:9px; } .home-copy h1 { font-size:clamp(29px,9vw,35px); } .metric-grid { grid-template-columns:1fr; } .pet-widget { right:10px; bottom:72px; } }
 @media (pointer:coarse) { .pet-cursor-companion { display:none !important; } }
 @media (prefers-reduced-motion:reduce) { .pet-sprite-loading::before,.pet-cursor-sprite { animation:none !important; } }
