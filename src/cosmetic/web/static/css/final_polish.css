@@ -22,7 +22,7 @@ html, body { min-width: 320px; overflow-x: hidden; }
 .pet-widget-badge { display:none; }
 .pet-widget.companion .pet-bubble { animation:none; }
 
-.pet-cursor-companion { position:fixed; top:0; left:0; z-index:1000; width:34px; height:34px; opacity:0; pointer-events:none; transform:translate3d(-100px,-100px,0); transition:opacity .12s ease; will-change:transform; }
+.pet-cursor-companion { display:none !important; }
 .pet-cursor-companion.is-visible { opacity:1; }
 .pet-cursor-sprite { width:34px; height:34px; background-repeat:no-repeat; animation:pet-cursor-bob .42s steps(2,end) infinite; }
 

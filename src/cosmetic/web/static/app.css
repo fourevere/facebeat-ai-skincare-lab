@@ -375,6 +375,13 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   word-break: break-all;
 }
 
+.match-score [data-chat-product-id] {
+  margin-top: 7px;
+  color: #fff;
+  background: linear-gradient(100deg, #68409a, #9160be);
+  border-color: transparent;
+}
+
 @media (max-width: 560px) {
   .ai-chat-drawer {
     width: 100vw;

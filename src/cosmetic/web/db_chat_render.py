@@ -9,6 +9,40 @@ from cosmetic.web.db_chat_contracts import (
     REFUSAL,
 )
 
+INTENT_PRIORITY = (
+    "evidence",
+    "price",
+    "ingredients",
+    "usage",
+    "precautions",
+    "product_overview",
+)
+
+
+def fallback_plan(
+    question: str,
+    allowed_intents: frozenset[str],
+    products: list[dict[str, object]],
+    evidence: list[dict[str, object]],
+    has_context: bool,
+) -> ChatPlan:
+    """Select retrieved IDs deterministically when Ollama cannot make a valid plan."""
+
+    intent = next((value for value in INTENT_PRIORITY if value in allowed_intents), "unsupported")
+    count = 3 if has_context and any(word in question for word in ("현재", "추천")) else 1
+    product_ids = tuple(str(row["product_id"]) for row in products[:count])
+    evidence_ids: tuple[str, ...] = ()
+    if intent == "evidence":
+        selected: list[str] = []
+        seen_products: set[str] = set()
+        for row in evidence:
+            product_id = str(row["product_id"])
+            if product_id in product_ids and product_id not in seen_products:
+                selected.append(str(row["evidence_id"]))
+                seen_products.add(product_id)
+        evidence_ids = tuple(selected[:3])
+    return ChatPlan(intent=intent, product_ids=product_ids, evidence_ids=evidence_ids)
+
 
 def validate_plan(
     plan: ChatPlan,
@@ -84,4 +118,4 @@ def render_plan(
     )
 
 
-__all__ = ["render_plan", "validate_plan"]
+__all__ = ["fallback_plan", "render_plan", "validate_plan"]

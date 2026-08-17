@@ -3,9 +3,9 @@
 from pydantic import ValidationError
 import pytest
 
-from cosmetic.web.db_chat import _allowed_intents
 from cosmetic.web.db_chat_contracts import ChatPlan, REFUSAL
 from cosmetic.web.db_chat_render import render_plan, validate_plan
+from cosmetic.web.db_chat_search import allowed_intents
 
 
 PRODUCTS = [
@@ -64,5 +64,5 @@ def test_ollama_free_text_and_medical_question_are_rejected() -> None:
                 "answer": "Ollama가 만든 자유 문장",
             }
         )
-    assert _allowed_intents("이 제품으로 피부 질병을 치료할 수 있어?") == frozenset()
+    assert allowed_intents("이 제품으로 피부 질병을 치료할 수 있어?") == frozenset()
     assert REFUSAL == "DB에서 확인 가능한 근거가 없어 답변할 수 없습니다."
