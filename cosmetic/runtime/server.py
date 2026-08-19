@@ -28,6 +28,7 @@ from cosmetic.runtime.jetson_backend import (
     load_jetson_runtime_policy,
 )
 from cosmetic.runtime.photo_wrapper import ArtifactPaths, TrustedPhotoWrapper
+from cosmetic.runtime.pc_webcam import PCQualityWrapper, PCWebcamBackend
 from cosmetic.runtime.pipeline import AnalysisPipeline
 from cosmetic.runtime.quality import load_photo_quality_policy
 from cosmetic.web import create_app
@@ -36,17 +37,29 @@ from cosmetic.web.db_chat import DatabaseChatService
 def build_pipeline(
     *,
     project_root: Path | None = None,
+    pc_webcam: bool = False,
+    camera_source: int | str | None = None,
 ) -> AnalysisPipeline:
     """Validate lineage, load frozen SQLite, then initialize one photo backend."""
 
     root = (project_root or PROJECT_ROOT).resolve()
     policy = load_jetson_runtime_policy()
-    paths = artifact_paths(policy, project_root=root)
-    wrapper = TrustedPhotoWrapper(
-        ArtifactPaths(**paths),
-        quality_policy=load_photo_quality_policy(),
-    )
-    backend = JetsonPhotoBackend(policy, project_root=root)
+    if pc_webcam:
+        # This branch intentionally does not resolve, hash, import, deserialize,
+        # or execute any TensorRT engine file.
+        wrapper = PCQualityWrapper(load_photo_quality_policy())
+        backend = PCWebcamBackend(
+            policy,
+            project_root=root,
+            camera_source=camera_source,
+        )
+    else:
+        paths = artifact_paths(policy, project_root=root)
+        wrapper = TrustedPhotoWrapper(
+            ArtifactPaths(**paths),
+            quality_policy=load_photo_quality_policy(),
+        )
+        backend = JetsonPhotoBackend(policy, project_root=root)
     return AnalysisPipeline(
         backend,
         wrapper,
@@ -111,16 +124,24 @@ def run_server(
     check: bool,
     pet_database_path: Path | None = None,
     project_root: Path | None = None,
+    pc_webcam: bool = False,
+    camera_source: int | str | None = None,
 ) -> None:
     root = (project_root or PROJECT_ROOT).resolve()
     policy = load_jetson_runtime_policy()
-    pipeline = build_pipeline(project_root=root)
+    pipeline = build_pipeline(
+        project_root=root,
+        pc_webcam=pc_webcam,
+        camera_source=camera_source,
+    )
     atexit.register(pipeline.close)
     pipeline.start()
     if check:
         # Camera opening happens in its single owner thread.  Wait briefly for
         # a first frame; this is a startup check, not a model benchmark.
-        deadline = time.monotonic() + 10.0
+        # Some Windows DirectShow drivers take tens of seconds to deliver the
+        # first frame after negotiating resolution and MJPEG mode.
+        deadline = time.monotonic() + (45.0 if pc_webcam else 10.0)
         health = pipeline.health()
         while time.monotonic() < deadline:
             camera = health.get("camera")
@@ -146,7 +167,7 @@ def run_server(
         pipeline,
         max_request_bytes=policy.server.max_request_bytes,
         pet_service=pet_service,
-        face_yoga_service=pipeline.backend,
+        face_yoga_service=(None if pc_webcam else pipeline.backend),
         db_chat_service=chat_service,
     )
     logging.basicConfig()
@@ -165,7 +186,7 @@ def run_server(
 def parse_args() -> argparse.Namespace:
     policy = load_jetson_runtime_policy()
     parser = argparse.ArgumentParser(
-        description="Run the webcam → three TensorRT models → Top 3 Jetson demonstration.",
+        description="Run either the Jetson TensorRT service or PC webcam-only check.",
     )
     parser.add_argument("--host", default=policy.server.host)
     parser.add_argument("--port", type=int, default=policy.server.port)
@@ -173,7 +194,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Initialize artifacts/models/camera, print sanitized health, then exit.",
+        help="Initialize the selected runtime and camera, print sanitized health, then exit.",
     )
     parser.add_argument(
         "--pet-db",
@@ -181,7 +202,24 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional pet DB path; default: data/runtime/pet_state.sqlite3.",
     )
+    parser.add_argument(
+        "--pc-webcam",
+        action="store_true",
+        help="Use the PC webcam and quality gate while skipping all TensorRT engines.",
+    )
+    parser.add_argument(
+        "--camera",
+        default=None,
+        help="Camera index or OpenCV source for --pc-webcam; default: 0.",
+    )
     return parser.parse_args()
+
+
+def _camera_source(value: str | None) -> int | str | None:
+    if value is None:
+        return None
+    stripped = value.strip()
+    return int(stripped) if stripped.isdigit() else stripped
 
 
 def main() -> None:
@@ -192,6 +230,8 @@ def main() -> None:
         threads=args.threads,
         check=args.check,
         pet_database_path=args.pet_db,
+        pc_webcam=args.pc_webcam,
+        camera_source=_camera_source(args.camera),
     )
 
 

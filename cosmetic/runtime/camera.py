@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import threading
 import time
+import platform
 from collections.abc import Iterator
 from typing import Any
 
@@ -69,14 +70,36 @@ class BufferedCamera:
             source = source.strip()
             if source.startswith("gst:"):
                 capture = cv2.VideoCapture(source[4:], cv2.CAP_GSTREAMER)
+                return capture
+            if source.isdigit():
+                source = int(source)
+
+        if isinstance(source, int):
+            system = platform.system().lower()
+            if system == "windows":
+                preferences = (
+                    getattr(cv2, "CAP_DSHOW", None),
+                    getattr(cv2, "CAP_MSMF", None),
+                )
+            elif system == "darwin":
+                preferences = (getattr(cv2, "CAP_AVFOUNDATION", None),)
             else:
-                if source.isdigit():
-                    source = int(source)
-                capture = cv2.VideoCapture(source, cv2.CAP_V4L2)
+                preferences = (getattr(cv2, "CAP_V4L2", None),)
+            capture = None
+            for preference in (*preferences, None):
+                candidate = (
+                    cv2.VideoCapture(source)
+                    if preference is None
+                    else cv2.VideoCapture(source, preference)
+                )
+                if candidate.isOpened():
+                    capture = candidate
+                    break
+                candidate.release()
+            if capture is None:
+                capture = cv2.VideoCapture(source)
         else:
-            capture = cv2.VideoCapture(source, cv2.CAP_V4L2)
-        if not capture.isOpened():
-            capture.release()
+            # File/URL sources should use OpenCV's automatic backend selection.
             capture = cv2.VideoCapture(source)
         if capture.isOpened():
             capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))

@@ -241,6 +241,25 @@ class AnalysisPipeline:
         if quality.status != "pass":
             return self._retake(quality.reasons)
 
+        if getattr(self.backend, "inference_enabled", True) is False:
+            return WebAnalysisResult(
+                status="skipped",
+                reasons=("tensorrt_engine_jetson_only",),
+                message=(
+                    "PC 웹캠 촬영과 사진 품질 검사는 완료했습니다. "
+                    "TensorRT 피부 분석과 제품 추천은 실행하지 않았습니다."
+                ),
+                photo_summary=PhotoSummary(
+                    image_quality=quality.score,
+                    quality_reasons=quality.reasons,
+                    limitations=(
+                        "pc_webcam_quality_check_only",
+                        "tensorrt_skin_inference_skipped",
+                    ),
+                ),
+                notices=NOTICES,
+            )
+
         raw_photo = self.backend.infer(capture, analysis_id)
         photo_input = self.wrapper.wrap(
             raw_photo,

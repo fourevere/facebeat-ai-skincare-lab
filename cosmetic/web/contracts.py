@@ -96,7 +96,9 @@ class PhotoSummary(_WebModel):
 class WebAnalysisResult(_WebModel):
     """Only data that may cross from the trusted runtime back to the browser."""
 
-    status: Literal["ready", "retake", "blocked", "no_candidates", "error", "busy"]
+    status: Literal[
+        "ready", "retake", "blocked", "no_candidates", "error", "busy", "skipped"
+    ]
     items: tuple[ExplanationProductCard, ...] = Field(default=(), max_length=3)
     fallback_used: bool = False
     applied_filters: tuple[StrictStr, ...] = ()
@@ -112,7 +114,7 @@ class WebAnalysisResult(_WebModel):
             raise ValueError("ready web result must contain recommendation cards")
         if self.status != "ready" and self.items:
             raise ValueError("only a ready web result may contain recommendation cards")
-        if self.status in {"retake", "blocked", "error", "busy"} and not (
+        if self.status in {"retake", "blocked", "error", "busy", "skipped"} and not (
             self.reasons or self.message
         ):
             raise ValueError("non-ready web result must explain its status")

@@ -97,7 +97,7 @@ function buildSurveyPayload() {
 sx("#sx-prevBtn").addEventListener("click", () => { if (sxIndex > 0) { sxIndex -= 1; renderQuestion(); } });
 sx("#sx-nextBtn").addEventListener("click", () => {
   if (sxIndex < SX_QUESTIONS.length - 1) { sxIndex += 1; renderQuestion(); return; }
-  if (!window.state.ready || !window.state.camera) { window.toast("Jetson 카메라 준비 상태를 먼저 확인해 주세요."); window.navigate("capture"); return; }
+  if (!window.state.ready || !window.state.camera) { window.toast("카메라 준비 상태를 먼저 확인해 주세요."); window.navigate("capture"); return; }
   window.startAnalysis(buildSurveyPayload());
 });
 

@@ -1,7 +1,0 @@
-* -text
-
-*.engine binary
-*.whl binary
-*.sqlite binary
-*.png binary
-*.woff2 binary

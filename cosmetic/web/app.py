@@ -30,6 +30,7 @@ STATUS_CODES = {
     "retake": 422,
     "blocked": 422,
     "error": 503,
+    "skipped": 200,
 }
 
 

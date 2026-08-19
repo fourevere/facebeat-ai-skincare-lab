@@ -14,6 +14,7 @@ const state = {
   chatLoading: false,
   chatProductIds: [],
   chatSelectedProductId: null,
+  runtimeMode: "jetson",
 };
 const qs = (selector) => document.querySelector(selector);
 const qsa = (selector) => Array.from(document.querySelectorAll(selector));
@@ -28,6 +29,18 @@ const ANALYSIS_PROGRESS_COPY = [
   "2단계 · TensorRT 분석 결과를 읽고 있어요.",
   "3단계 · 안전 조건과 맞춤 Top 3를 정리하고 있어요.",
   "분석을 마쳤어요. 결과 화면으로 이동할게요.",
+];
+
+const PC_ANALYSIS_STEPS = [
+  ["사진 품질 확인", "실제 PC 웹캠 5개 프레임의 얼굴 위치·밝기·선명도를 확인해요."],
+  ["TensorRT 엔진 건너뜀", "Jetson 전용 .engine 파일은 PC에서 로드하지 않아요."],
+  ["추천 미실행", "가짜 피부 수치나 제품 추천을 만들지 않아요."],
+];
+const PC_ANALYSIS_PROGRESS_COPY = [
+  "1단계 · PC 웹캠 사진 품질을 확인하고 있어요.",
+  "2단계 · Jetson 전용 TensorRT 엔진을 건너뜁니다.",
+  "3단계 · PC 카메라 테스트 결과를 정리하고 있어요.",
+  "PC 웹캠 테스트를 마쳤어요.",
 ];
 
 function escapeHtml(value) {
@@ -78,15 +91,40 @@ function cameraStatus(message, kind = "") {
   qs("#camera-button").disabled = !(state.ready && state.camera) || state.busy;
 }
 
+function runtimeLabel() {
+  return state.runtimeMode === "pc_webcam" ? "PC 웹캠" : "Jetson";
+}
+
+function updateRuntimeCopy() {
+  const pcMode = state.runtimeMode === "pc_webcam";
+  const note = qs("#runtime-mode-note");
+  const flow = qs("#analysis-flow-copy");
+  if (note) {
+    note.textContent = pcMode
+      ? "PC 웹캠 데모 · TensorRT 엔진 미실행"
+      : "Jetson TensorRT 실시간 분석";
+  }
+  if (flow) {
+    flow.textContent = pcMode
+      ? "사진 품질까지만 확인하며 TensorRT 피부 분석과 추천은 실행하지 않습니다."
+      : "사진 품질 확인 → TensorRT 피부 분석 → 안전 조건과 Top 3 추천 순서로 진행합니다.";
+  }
+}
+
 async function checkHealth() {
   try {
     const response = await fetch("/api/health", { cache: "no-store" });
     const body = await response.json();
+    state.runtimeMode = body?.components?.mode === "pc_webcam" ? "pc_webcam" : "jetson";
+    updateRuntimeCopy();
     state.ready = response.ok && body.status === "ok" && body.runtime_ready === true;
-    cameraStatus(state.ready && state.camera ? "Jetson·카메라 준비됨" : "카메라 스트림 확인 중", state.ready && state.camera ? "online" : "");
+    cameraStatus(state.ready && state.camera ? `${runtimeLabel()}·카메라 준비됨` : "카메라 스트림 확인 중", state.ready && state.camera ? "online" : "");
   } catch (_error) {
     state.ready = false;
-    cameraStatus("Jetson 연결 오류", "error");
+    cameraStatus(`${runtimeLabel()} 연결 오류`, "error");
+  } finally {
+    window.clearTimeout(checkHealth.timer);
+    checkHealth.timer = window.setTimeout(checkHealth, state.ready ? 3000 : 750);
   }
 }
 
@@ -99,6 +137,7 @@ const REASONS = {
   capture_required: "먼저 촬영하기 버튼으로 사진을 촬영해 주세요.",
   capture_failed: "사진 촬영에 실패했습니다.",
   capture_unavailable: "촬영 기능을 사용할 수 없습니다.",
+  tensorrt_engine_jetson_only: "TensorRT 피부 분석은 Jetson 전용이라 PC에서 건너뛰었습니다.",
 };
 
 function showMessage(result) {
@@ -108,6 +147,7 @@ function showMessage(result) {
     no_candidates: ["0", "조건을 유지했습니다", "추천 가능한 제품이 없습니다"],
     busy: ["…", "잠시 기다려 주세요", "다른 분석이 진행 중입니다"],
     error: ["!", "처리 중 문제가 생겼습니다", "분석을 완료하지 못했습니다"],
+    skipped: ["PC", "PC 웹캠 확인 완료", "TensorRT 엔진을 건너뛰었습니다"],
   };
   const copy = copies[result.status] || copies.error;
   qs("#message-icon").textContent = copy[0];
@@ -270,7 +310,8 @@ function renderResult(result) {
 }
 
 function renderAnalysisSteps(current) {
-  qs("#analysis-list").innerHTML = ANALYSIS_STEPS.map(([label, detail], index) => {
+  const steps = state.runtimeMode === "pc_webcam" ? PC_ANALYSIS_STEPS : ANALYSIS_STEPS;
+  qs("#analysis-list").innerHTML = steps.map(([label, detail], index) => {
     const mode = index < current ? "complete" : index === current ? "current" : "";
     const number = index < current ? "✓" : index + 1;
     const spinner = index === current ? '<i class="loading-ring" aria-hidden="true"></i>' : "";
@@ -284,7 +325,10 @@ function updateAnalysisProgress(value, step) {
   qs("#progress-bar").style.width = `${percent}%`;
   const progress = qs(".master-progress");
   progress.setAttribute("aria-valuenow", String(percent));
-  qs("#analysis-progress-copy").textContent = ANALYSIS_PROGRESS_COPY[Math.min(step, 3)];
+  const copies = state.runtimeMode === "pc_webcam"
+    ? PC_ANALYSIS_PROGRESS_COPY
+    : ANALYSIS_PROGRESS_COPY;
+  qs("#analysis-progress-copy").textContent = copies[Math.min(step, 3)];
   renderAnalysisSteps(step);
 }
 
@@ -389,7 +433,7 @@ async function prepareCapture() {
 
     showMessage({
       status: "error",
-      message: "Jetson 촬영 서버에 연결할 수 없습니다.",
+      message: "촬영 서버에 연결할 수 없습니다.",
       reasons: ["capture_failed"],
     });
   } finally {
@@ -441,7 +485,7 @@ async function startAnalysis(survey) {
     }
   } catch (_error) {
     window.clearInterval(timer);
-    showMessage({ status: "error", message: "Jetson 서버에 연결할 수 없습니다." });
+    showMessage({ status: "error", message: "서버에 연결할 수 없습니다." });
   } finally {
     window.clearInterval(timer);
     state.busy = false;
@@ -722,7 +766,7 @@ qs("#chat-actions").addEventListener("click", (event) => {
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeAiChat(); });
 qs("#camera-button").addEventListener("click", prepareCapture);
-qs("#camera-stream").addEventListener("load", () => { state.camera = true; qs("#camera-view").classList.add("live"); qs("#camera-placeholder").hidden = true; cameraStatus(state.ready ? "Jetson·카메라 준비됨" : "카메라 연결됨", state.ready ? "online" : ""); });
+qs("#camera-stream").addEventListener("load", () => { state.camera = true; qs("#camera-view").classList.add("live"); qs("#camera-placeholder").hidden = true; cameraStatus(state.ready ? `${runtimeLabel()}·카메라 준비됨` : "카메라 연결됨", state.ready ? "online" : ""); void checkHealth(); });
 qs("#camera-stream").addEventListener("error", () => { state.camera = false; qs("#camera-view").classList.remove("live"); qs("#camera-placeholder").hidden = false; cameraStatus("카메라 확인 필요", "error"); });
 
 Object.assign(window, { state, navigate, switchCategory, startAnalysis, toast });

@@ -1,6 +1,6 @@
-# FACE BEAT — Jetson 최종 실행본
-
-이 저장소는 `final_jetson_clean`을 기준으로 정리한 최종 Jetson 배포 코드입니다.
+> PC 내장 웹캠으로 카메라와 품질검사만 확인하려면
+> [`PC_웹캠_실행방법.md`](PC_웹캠_실행방법.md)를 사용하세요. PC 모드는
+> TensorRT 엔진, 피부 분석, FACE BEAT, 제품 추천을 실행하지 않습니다.
 
 ## 실행 환경
 
@@ -10,7 +10,7 @@
 - USB 카메라(`/dev/video0`, 기본 camera index 0)
 
 포함된 TensorRT 엔진은 위 환경에서 만든 장치 전용 파일입니다. 다른 GPU, JetPack 또는
-TensorRT 버전에서는 로드되지 않을 수 있습니다.
+TensorRT 버전에서는 로드되지 않을 수 있습니다. 
 
 ## 설치 및 실행
 
@@ -74,6 +74,6 @@ requirements.txt       Python 런타임 의존성
 cosmetic/              서버·추론·추천·웹 코드
 assets/models/         TensorRT 엔진 3개
 assets/skin/           MediaPipe 얼굴 검출·정렬 코드
-data/                  읽기 전용 추천 카탈로그와 실행 시 생성되는 runtime 상태
+data/                  읽기 전용 추천 카탈로그
 vendor/                Jetson용 MediaPipe wheel
 ```
