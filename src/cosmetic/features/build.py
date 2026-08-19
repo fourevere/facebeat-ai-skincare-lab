@@ -1,2 +1,0 @@
-"""Feature-building stub."""
-

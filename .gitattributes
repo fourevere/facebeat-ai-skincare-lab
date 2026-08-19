@@ -1,15 +1,7 @@
-# Hash-bound generated ledgers must keep the bytes written by the Python tools
-# even when a Windows checkout has core.autocrlf=true.
-data/external/ingredient_g25_dispositions.csv text eol=lf
-data/external/ingredient_g25_evidence_review.csv text eol=lf
-data/external/ingredient_g25_d0_evidence_batch01.csv text eol=lf
-data/processed/ingredient_g25_final_audit.json text eol=lf
-data/processed/ingredient_g25_freeze_manifest.json text eol=lf
-data/processed/ingredient_labels_g25.jsonl text eol=lf
-data/processed/catalog.runtime.json text eol=lf
-data/processed/catalog.sqlite binary
+* -text
 
-# Jetson executes these files directly.  CRLF after a Windows checkout breaks
-# the shell shebang and also changes the bytes pinned by the handoff manifest.
-*.sh text eol=lf
-*.service text eol=lf
+*.engine binary
+*.whl binary
+*.sqlite binary
+*.png binary
+*.woff2 binary

@@ -1,52 +1,32 @@
-# Python
+# Local environments and caches
 .venv/
-.venv-jetson
-.venv-dev
-.codex-test-deps/
-.codex-pytest-runtime/
+venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.pytest-tmp-*/
-.pytest_tmp_*/
 .mypy_cache/
 .ruff_cache/
-*.egg-info/
-build/
-dist/
 
-# Secrets and local settings
+# Secrets and machine-local settings
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
+*.pem
+*.key
 
-# Notebook/editor/OS
-.ipynb_checkpoints/
-.idea/
-.vscode/
+# Runtime state and logs
+data/runtime/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.log
+*.pid
+
+# OS and editor files
 .DS_Store
 Thumbs.db
-~$*.xlsx
-
-# Immutable source snapshots and generated outputs
-data/raw/
-data/interim/_quarantine/
-# 리뷰 전문은 내부 분석·인덱싱 전용이며 재배포하지 않는다(README 안전 원칙).
-# `*`는 `/`를 넘지 않으므로 하위 디렉터리까지 잡으려면 `**`가 필요하다.
-data/interim/**/*reviews*.jsonl
-outputs/
-
-# Downloaded third-party reference repositories
-github/
-
-# Local source datasets (large, provenance-preserved inputs)
-03.스킨케어_성분-효능_추천_데이터/
-스킨케어 성분-효능 추천 데이터/
-공공데이터/
-
-# Local teammate/model snapshots and ephemeral integration inputs
-/팀원코드/
-/05_LLM_On-Jetson/
-/피부분석결과_양식/
-/gap_report.json
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo

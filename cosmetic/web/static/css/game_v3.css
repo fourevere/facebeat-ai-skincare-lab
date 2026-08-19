@@ -1,0 +1,253 @@
+/* FACE BEAT Raid — GitHub 프로젝트의 표정 공격/점수 루프를 LUMI 펫에 맞게 재구성 */
+.pet-growth-row { display:flex; justify-content:center; gap:7px; flex-wrap:wrap; margin-top:12px; }
+.pet-growth-row span { padding:5px 8px; border-radius:8px; background:#fff; border:1px solid var(--purple-soft); color:var(--purple-dark); font-size:10px; font-weight:700; }
+.pet-xp-track { height:7px; max-width:230px; margin:9px auto 0; background:#e7dcf5; border-radius:999px; overflow:hidden; }
+.pet-xp-track i { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#9d70d0,#6940b0); transition:width .35s ease; }
+
+.pet-yoga-modal { max-width:520px; box-shadow:0 22px 70px rgba(15,5,25,.45); }
+.pet-raid-head { display:grid; grid-template-columns:1fr auto 34px; gap:16px; align-items:center; padding:13px 16px 10px; background:#21172c; }
+.pet-raid-head > div { display:flex; align-items:baseline; gap:9px; }
+.pet-raid-head small { color:#a997bd; font-size:9px; letter-spacing:.12em; }
+.pet-raid-head b { color:#fff; font-family:"메이플스토리",sans-serif; font-size:20px; }
+.pet-raid-head .pet-raid-score { justify-content:flex-end; }
+.pet-raid-head button { border:0; background:#3c2d4d; color:#fff; width:30px; height:30px; border-radius:9px; font-size:20px; cursor:pointer; }
+.pet-boss-row { display:grid; grid-template-columns:44px 1fr; align-items:center; gap:10px; padding:9px 16px 10px; background:#191120; }
+.pet-boss-row > div { min-width:0; }
+.pet-boss-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:#362542; font-size:23px; }
+.pet-boss-icon.hit { animation:boss-hit .22s ease; }
+.pet-boss-label { display:flex; justify-content:space-between; margin-bottom:5px; color:#eee6f5; font-size:10px; }
+.pet-boss-track { height:9px; border-radius:99px; background:#4b354e; overflow:hidden; }
+.pet-boss-track i { display:block; width:100%; height:100%; background:linear-gradient(90deg,#ff6584,#e3315d); transition:width .28s ease; }
+.pet-yoga-stage { aspect-ratio:16/10; background:#08060b; }
+.pet-yoga-hud { align-items:flex-start; }
+.pet-yoga-chip.combo { margin-left:auto; margin-right:6px; color:#ffe08c; }
+.pet-yoga-target-card { backdrop-filter:blur(5px); }
+.pet-yoga-prediction { margin:-2px 0 7px; min-height:14px; color:#d8c9e8; font-size:10px; }
+.pet-yoga-progress-track > i { transition:width .12s linear; }
+.pet-attack-flash { position:absolute; inset:0; pointer-events:none; opacity:0; z-index:4; background:radial-gradient(circle at center,rgba(255,231,122,.75),transparent 55%); }
+.pet-attack-flash.show { animation:attack-flash .3s ease; }
+.pet-skill-legend { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px; }
+.pet-skill-legend span { padding:7px 3px; border-radius:8px; background:#2a2033; color:#d8cbe4; font-size:9px; text-align:center; }
+.pet-yoga-done .raid-result { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:14px 0; }
+.pet-yoga-done .raid-result span { padding:9px 3px; border-radius:10px; background:#2a2033; color:#c8b9d5; font-size:9px; }
+.pet-yoga-done .raid-result b { display:block; margin-top:3px; color:#fff; font-size:14px; }
+.pet-yoga-done .reward { color:#ffe08c; font-weight:700; }
+.pet-model-error { color:#ff9db2 !important; }
+
+@keyframes boss-hit { 0%,100%{transform:translateX(0)} 30%{transform:translateX(-7px) rotate(-8deg)} 65%{transform:translateX(6px) rotate(7deg)} }
+@keyframes attack-flash { 0%{opacity:0} 35%{opacity:1} 100%{opacity:0} }
+
+@media (max-width:560px) {
+  .pet-yoga-modal-bg { padding:8px; }
+  .pet-yoga-modal { max-height:98vh; overflow:auto; }
+  .pet-yoga-stage { aspect-ratio:4/3; }
+  .pet-skill-legend { grid-template-columns:repeat(2,1fr); }
+}
+
+
+.pet-yoga-stage {
+  overflow: hidden;
+}
+
+.raid-outcome-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(122, 69, 177, 0.34),
+      rgba(7, 4, 11, 0.94) 68%
+    );
+  transform: scale(1.08);
+  transition:
+    opacity 0.25s ease,
+    transform 0.4s cubic-bezier(.2, .9, .25, 1.25);
+}
+
+.raid-outcome-overlay.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.raid-victory-emblem,
+.raid-defeat-emblem {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.raid-victory-emblem img {
+  width: clamp(125px, 35%, 175px);
+  height: auto;
+  margin-bottom: -28px;
+  image-rendering: pixelated;
+  animation: raid-badge-enter 0.65s
+    cubic-bezier(.2, 1.1, .35, 1.25) both;
+  filter:
+    drop-shadow(0 0 12px rgba(255, 220, 89, 0.8))
+    drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45));
+}
+
+.raid-victory-emblem strong,
+.raid-defeat-emblem strong {
+  color: #fff4ad;
+  font-family: "메이플스토리", sans-serif;
+  font-size: clamp(42px, 12vw, 68px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 4px 0 #754292,
+    0 8px 20px rgba(0, 0, 0, 0.75);
+  animation: raid-title-enter 0.55s 0.2s both;
+}
+
+.raid-victory-emblem span,
+.raid-defeat-emblem span {
+  margin-top: 9px;
+  color: #e8d9f5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.raid-defeat-emblem strong {
+  color: #ddd0e7;
+  font-size: clamp(34px, 10vw, 54px);
+}
+
+.raid-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.raid-confetti i {
+  --angle: 0deg;
+  --delay: 0s;
+
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  background: #ffe36e;
+  opacity: 0;
+  animation: raid-confetti-burst 1.25s
+    var(--delay) ease-out forwards;
+}
+
+.raid-confetti i:nth-child(3n) {
+  background: #d889ff;
+}
+
+.raid-confetti i:nth-child(3n + 1) {
+  background: #fff;
+}
+
+.raid-rank {
+  display: inline-flex;
+  margin-bottom: 8px;
+  padding: 5px 13px;
+  color: #25142e;
+  background: #ffe36e;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  box-shadow: 0 5px 15px rgba(255, 218, 82, 0.25);
+}
+
+.raid-rank.rank-s {
+  color: #fff;
+  background: linear-gradient(90deg, #ffbc3e, #c16cff);
+}
+
+.pet-yoga-done.victory h3 {
+  color: #fff3a4;
+}
+
+.pet-yoga-done .reward {
+  min-height: 18px;
+}
+
+.pet-yoga-done .reward-complete {
+  animation: raid-reward-pop 0.55s ease both;
+}
+
+.pet-yoga-done .reward-error {
+  color: #ff9db2;
+}
+
+@keyframes raid-badge-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(25px) scale(0.3) rotate(-14deg);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-5px) scale(1.12) rotate(3deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@keyframes raid-title-enter {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes raid-confetti-burst {
+  0% {
+    opacity: 1;
+    transform:
+      rotate(var(--angle))
+      translateY(0)
+      rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      rotate(var(--angle))
+      translateY(-185px)
+      rotate(540deg);
+  }
+}
+
+@keyframes raid-reward-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  65% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

@@ -1,0 +1,586 @@
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 200;
+  padding: 10px 14px;
+  color: #fff;
+  background: #43236f;
+  border-radius: 8px;
+}
+.skip-link:focus { top: 12px; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 3px solid #d6b8ff;
+  outline-offset: 2px;
+}
+.camera-view > #camera-stream,
+.pet-yoga-stage > #pet-yoga-stream {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.camera-view > #camera-stream { z-index: 1; }
+.camera-placeholder { z-index: 2; }
+.camera-placeholder[hidden] { display: none; }
+.face-guide, .camera-status { z-index: 3; }
+.camera-status.online { background: rgba(26, 107, 78, .82); }
+.camera-status.error { background: rgba(157, 45, 64, .86); }
+.capture-actions .primary-button:disabled,
+.sx-nav button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.master-progress { overflow: hidden; }
+.master-progress > i.live {
+  width: 45%;
+  animation: request-progress 1.3s ease-in-out infinite alternate;
+}
+@keyframes request-progress {
+  from { transform: translateX(-70%); }
+  to { transform: translateX(180%); }
+}
+.status-card {
+  max-width: 760px;
+  margin: 30px auto;
+  grid-template-columns: 130px 1fr;
+}
+.status-symbol {
+  display: grid;
+  place-items: center;
+  min-height: 130px;
+  color: #fff;
+  background: linear-gradient(145deg, #7c4fc5, #b585df);
+  border-radius: 14px;
+  font: 700 48px/1 "메이플스토리", sans-serif;
+}
+.status-card ul { margin: 14px 0 0; padding-left: 20px; color: var(--muted); }
+.single-result { grid-template-columns: minmax(0, 1080px); justify-content: center; }
+.compact-metrics {
+  grid-template-columns: repeat(3, minmax(100px, 1fr));
+  margin-top: 16px;
+}
+.compact-metrics .metric-card { padding: 14px; }
+.product-card {
+  min-height: 250px;
+  grid-template-columns:
+    64px
+    minmax(180px, 220px)
+    minmax(0, 1fr)
+    minmax(140px, 180px);
+  gap: 24px;
+  align-items: center;
+}
+.product-copy > p { margin: 10px 0 0; color: #62566a; line-height: 1.65; }
+.product-copy details { margin-top: 8px; color: #675b70; font-size: 11px; }
+.product-copy details summary { color: var(--purple-dark); cursor: pointer; font-weight: 700; }
+.product-copy details ul { margin: 7px 0; padding-left: 18px; }
+.product-copy details a { color: var(--purple-dark); word-break: break-all; }
+.product-pack.product-image {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #f5f0f8;
+  border-radius: 16px;
+  box-shadow: 0 12px 28px rgba(61, 42, 67, 0.14);
+}
+
+.product-pack.product-image img {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  object-fit: contain;
+}
+.camera-preview {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.product-pack.product-image span { padding: 8px; color: var(--muted); text-align: center; }
+.match-score > a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #fff;
+  background: var(--purple);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-decoration: none;
+  font-size: 10px;
+  font-weight: 700;
+}
+.result-notices { margin-top: 18px; padding: 14px 18px; color: var(--muted); background: var(--purple-pale); border-radius: 12px; font-size: 11px; line-height: 1.7; }
+.follow-up { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.follow-up > b { color: var(--purple-dark); font-size: 11px; }
+.follow-up > div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.follow-up button { padding: 6px 8px; color: var(--purple-dark); background: #fff; border: 1px solid #dfd2e8; border-radius: 10px; font-size: 9px; }
+.follow-up-answer { min-height: 1.5em; margin: 8px 0 0; color: #62566a; font-size: 10px; line-height: 1.5; }
+.pet-yoga-stage > #pet-yoga-stream { z-index: 1; }
+.pet-yoga-hud, .pet-yoga-target-card, .pet-attack-flash { z-index: 5; }
+
+.single-result .summary-card {
+  width: 100%;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.single-result .result-photo {
+  min-height: 290px;
+}
+
+.single-result .summary-copy {
+  min-width: 0;
+  padding: 22px 25px;
+}
+
+@media (max-width: 620px) {
+  .single-result .summary-card {
+    grid-template-columns: 1fr;
+  }
+
+  .single-result .result-photo {
+    height: 280px;
+  }
+}
+
+@media (max-width: 700px) {
+  .status-card { grid-template-columns: 1fr; }
+  .status-symbol { min-height: 80px; }
+  .compact-metrics { grid-template-columns: 1fr; }
+  .product-card {
+    grid-template-columns: 44px minmax(120px, 160px) minmax(0, 1fr);
+    gap: 14px;
+    min-height: 190px;
+  }
+
+  .product-pack.product-image {
+    max-width: 160px;
+  }
+  
+  .match-score {
+    grid-column: 2 / -1;
+    align-items: flex-start;
+  }
+}
+
+
+.metric-grid.two-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acne-grade-card {
+  display: block;
+}
+
+.acne-grade-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.acne-grade-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.acne-grade-head > div > span {
+  color: #958a9b;
+  font-size: 10px;
+}
+
+.acne-grade-head strong {
+  color: #7040aa;
+  font-family: Georgia, serif;
+  font-size: 31px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.acne-grade-head strong small {
+  margin-left: 2px;
+  color: #9c8da5;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.acne-grade-track {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.acne-grade-track span {
+  height: 25px;
+  display: grid;
+  place-items: center;
+  color: #a598aa;
+  background: #eee8f2;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.acne-grade-card.level-0 .acne-grade-track span.active {
+  color: #fff;
+  background: #70ad94;
+}
+
+.acne-grade-card.level-1 .acne-grade-track span.active {
+  color: #fff;
+  background: #9a83ce;
+}
+
+.acne-grade-card.level-2 .acne-grade-track span.active {
+  color: #fff;
+  background: #dd8e68;
+}
+
+.acne-grade-card.level-3 .acne-grade-track span.active {
+  color: #fff;
+  background: #d85b75;
+}
+
+.acne-grade-card > p {
+  margin: 12px 0 0;
+}
+
+.acne-grade-card > p b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.acne-grade-card > p span {
+  color: #958a9b;
+  font-size: 10px;
+}
+
+@media (max-width: 680px) {
+  .metric-grid.two-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.camera-chat-trigger {
+  border: 0;
+  background: linear-gradient(100deg, #56318d, #9868c6);
+  box-shadow: 0 7px 17px rgba(55, 28, 88, .24);
+}
+
+.camera-chat-trigger:hover { filter: brightness(1.08); }
+.header-cta:disabled,
+.camera-chat-trigger:disabled {
+  opacity: .45;
+  filter: grayscale(.25);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.header-cta:disabled:hover,
+.camera-chat-trigger:disabled:hover { transform: none; filter: grayscale(.25); }
+.chat-open { overflow: hidden; }
+
+.ai-chat-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 119;
+  background: rgba(30, 20, 38, .34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease;
+}
+
+.ai-chat-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ai-chat-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 120;
+  width: min(420px, 92vw);
+  height: 100dvh;
+  min-height: 0;
+  border-radius: 22px 0 0 22px;
+  transform: translateX(105%);
+  pointer-events: none;
+  transition: transform .25s ease;
+  grid-template-rows: auto auto minmax(150px, 1fr) auto auto;
+}
+
+.ai-chat-drawer.open {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.ai-chat-drawer .chat-head {
+  grid-template-columns: 42px 1fr 36px;
+}
+
+.chat-close {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.chat-empty {
+  margin: 8px 0;
+  padding: 14px;
+  color: #6f6377;
+  background: #f4eef8;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.ai-chat-drawer .message > div { min-width: 0; }
+.ai-chat-drawer .message.user > div { grid-column: 1; grid-row: 1; justify-self: end; }
+.ai-chat-drawer .message.user > span { grid-column: 2; }
+.chat-sources { margin-top: 6px; display: grid; gap: 4px; }
+.chat-sources a {
+  color: #68438b;
+  font-size: 9px;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.chat-actions {
+  padding: 12px 14px 14px;
+  border-top: 1px solid #eadff0;
+  background: #fff;
+}
+
+.chat-actions > p {
+  margin: 0 0 9px;
+  color: #5f5069;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.chat-product-menu { display: grid; gap: 7px; }
+.chat-product-menu button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 35px 1fr;
+  gap: 9px;
+  align-items: center;
+  padding: 10px;
+  text-align: left;
+  color: #44344f;
+  background: #f7f2fa;
+  border: 1px solid #e5d9ec;
+  border-radius: 12px;
+}
+.chat-product-menu button > b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #fff;
+  background: #7b4db0;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.chat-product-menu button span { min-width: 0; display: grid; gap: 3px; }
+.chat-product-menu button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.chat-product-menu button small { color: #8b7d93; font-size: 8px; }
+
+.chat-selected-product {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 11px;
+  padding: 10px 12px;
+  background: #f2e9f8;
+  border-radius: 11px;
+}
+.chat-selected-product small { color: #896b9f; font-size: 8px; }
+.chat-selected-product b { color: #4e365f; font-size: 10px; line-height: 1.4; }
+.chat-topic-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.chat-topic-menu button,
+.chat-back-products {
+  padding: 9px 8px;
+  color: #65407f;
+  background: #fff;
+  border: 1px solid #d9c8e4;
+  border-radius: 10px;
+  font-size: 9px;
+  font-weight: 800;
+}
+.chat-topic-menu button:hover,
+.chat-product-menu button:hover { border-color: #8b5bb3; background: #f2e9f8; }
+.chat-back-products { width: 100%; margin-top: 8px; color: #75667d; background: #f8f6f9; }
+.chat-actions button:disabled { opacity: .5; cursor: wait; }
+.chat-foot { padding-top: 1px; }
+
+.chat-messages .message p {
+  white-space: pre-line;
+}
+
+@media (max-width: 560px) {
+  .ai-chat-drawer {
+    width: 100vw;
+    border-radius: 0;
+  }
+}
+
+
+/* STEP 02를 한 줄로 크게 표시 */
+.sx-top .eyebrow {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 15px !important;
+}
+
+.sx-top .eyebrow span {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+
+  width: auto !important;
+  min-width: 70px;
+  height: 36px;
+  margin-right: 0 !important;
+  padding: 0 10px;
+
+  font-size: 14px !important;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+
+  border-radius: 8px;
+}
+
+
+/* 분석 화면 오른쪽 3단계를 위아래로 꽉 채우기 */
+@media (min-width: 901px) {
+  .scan-card {
+    align-items: stretch !important;
+  }
+
+  .scan-card > div:last-child {
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .analysis-list {
+    width: 100%;
+    height: 100%;
+    padding: 0 !important;
+
+    display: grid !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  .analysis-item {
+    height: 100%;
+    min-height: 0;
+    padding: 0 12px !important;
+    align-items: center;
+  }
+}
+
+/* 챗봇 로봇 아이콘의 보라색 상자 제거 */
+.message.assistant > span {
+  color: initial !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  font-size: 23px !important;
+}
+
+.thinking-message {
+  display: block !important;
+  margin-bottom: 15px;
+}
+
+.thinking-message > span {
+  display: block !important;
+}
+
+/* 피부요정 GAME 배지 확대 */
+.pet-home-intro .eyebrow span {
+  width: auto !important;
+  min-width: 62px;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+
+/* 챗봇: 메시지만 스크롤하고 아래 버튼은 고정 */
+.ai-chat-drawer {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.ai-chat-drawer .chat-head,
+.ai-chat-drawer .skin-context,
+.ai-chat-drawer .chat-actions,
+.ai-chat-drawer .chat-foot {
+  flex: 0 0 auto;
+}
+
+.ai-chat-drawer .chat-messages {
+  flex: 1 1 auto;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+.ai-chat-drawer .chat-actions {
+  position: relative;
+  z-index: 3;
+  max-height: 42dvh;
+  overflow-y: auto;
+  background: #fff;
+}
+
+/* 챗봇 답변 대기 표시 */
+.thinking-message {
+  display: grid !important;
+  grid-template-columns: 29px 1fr !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+.thinking-message > span {
+  display: grid !important;
+}
+
+.thinking-message .typing {
+  display: block !important;
+  min-height: 18px;
+  padding: 11px 12px !important;
+}

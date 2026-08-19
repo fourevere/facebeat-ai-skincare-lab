@@ -1,0 +1,93 @@
+{
+  "contract_version": "catalog-runtime-manifest-v1",
+  "schema_version": "catalog-sqlite-1.0.0",
+  "stage": "G3",
+  "status": "DONE",
+  "source_created_at": "2026-08-11T03:56:21.192700Z",
+  "producer_commit": "255d0b5f53b1d6d8a28dc24d3f07c6390d4a1aa2",
+  "producer_dirty": false,
+  "handoff_ready": true,
+  "build_environment": {
+    "python_version": "3.11.9",
+    "sqlite_version": "3.45.1"
+  },
+  "sqlite_settings": {
+    "application_id": 1129272147,
+    "user_version": 1,
+    "page_size": 4096,
+    "encoding": "UTF-8"
+  },
+  "input_sha256": {
+    "frozen_labels": "54ca4f0abd9cb11eab39ac122e6f6f391c09110835aa19cd9c2e41f96e1cea27",
+    "g25_freeze_manifest": "c23b1da85e66caeacbe6ce17ad46896225d560185980aa26b6cbf9cdbcefa8a9",
+    "identity_csv": "bc2a2c846e81aaa645605550a74030b0bd01d9b0a53afa4ce37466054bad45e3",
+    "products_manifest": "e31a2fc427f5e3f1a12c3c3e34c4e89b8f0b08a279c1d9fa756eb62451b940d0",
+    "products_parquet": "8cf329b2bfdc2823870e4c12349377e6bddef6a9128c82a64bb306c3d89bd170",
+    "recommender": "c98d56c579ac3c8e690faf98eee58ec3c5cd8166bdbf194f90c2b5c652f6d800",
+    "survey": "06e346e7f2668f8a55050a02e95c543f8de900a66c3f089f3d7a148d82532bfb",
+    "sqlite_policy": "1479adc7472a6d7802cda4bb56d17a482a5c89c33416a3719e915df202794466"
+  },
+  "implementation_sha256": {
+    "sqlite_cli": "1bac1ee535557b6aacec1cf36024304e11aad56397c946b83cbfe1148547f96d",
+    "sqlite_source": "25c59f755b31089eeeaa35ad45eeb41f9aad43c5c7231de917c9c681b4829105"
+  },
+  "database_sha256": "8b3685e27b786920406a4e5fda5b0ed82d31b0405ca67f57e3b3126eb96c4122",
+  "database_file": "catalog.sqlite",
+  "database_size_bytes": 15179776,
+  "logical_sha256": "21dc7719b74411ca51d41fd62ffb55324474a2cb2a4f2d8a8f3e5afc95b72442",
+  "table_row_counts": {
+    "metadata": 3,
+    "products": 1439,
+    "product_category_keys": 1444,
+    "product_components": 118,
+    "product_component_warnings": 0,
+    "product_ingredients": 57258,
+    "product_ingredient_warnings": 1074,
+    "ingredients": 2942,
+    "ingredient_labels": 206,
+    "ingredient_rules": 46,
+    "ingredient_rule_observed_keys": 49,
+    "recommender_config": 12
+  },
+  "table_sha256": {
+    "metadata": "1a5a3b2791f81961d9a54a70c1017277d5fa6403b08a0d6c1eef819d325419db",
+    "products": "e76ebe32f60437f07cf752206b7a3d7805cdcdeb5e41b02ff06bac0508ff037b",
+    "product_category_keys": "13f5361a647132f0d8d6a9ecf0eb12998c593a23087a53e20ec81d8d2065992e",
+    "product_components": "f52157f1ae6753476e96b5442f6b2600a9efe1a43980a1aa7ad719d9b6a4c54c",
+    "product_component_warnings": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "product_ingredients": "a47d39d1e9dddd25731ff7da9d2cfd27536aaa89c68b483153e392c4a28b824f",
+    "product_ingredient_warnings": "f505ff3bbcab9583228988d916e643845c2ba1b7ed013551f10217ccabc3afa4",
+    "ingredients": "c2c0aafcd37e953511c9256ff4c19d4c2538130a98c728e56ad52729bf5196cb",
+    "ingredient_labels": "bdb6136780bf0ecf912cf89374428e887cf6df4b4e1b5c0abdc43aa23b1f0e03",
+    "ingredient_rules": "eee3835915d532a00362abee95245a389885e7dcc7189f85bf3cb4eef45fe3b7",
+    "ingredient_rule_observed_keys": "05bd2b53d48f9790330d5fc0239ca0bbfa14cef70a9aa6d19ca26668872ecb19",
+    "recommender_config": "9d6a154d971f38e621164762aa986e1b6cfc617da4c855379ad3f20168214b3a"
+  },
+  "foreign_key_violations": 0,
+  "integrity_check": "ok",
+  "read_only_load": true,
+  "sample_products": [
+    {
+      "product_id": "A000000002839",
+      "name": "바이오더마 센시비오 토너 250ml",
+      "brand": "바이오더마",
+      "category": "스킨/토너",
+      "price": 29500
+    },
+    {
+      "product_id": "A000000005336",
+      "name": "바이오더마 하이드라비오 세럼 40ml",
+      "brand": "바이오더마",
+      "category": "에센스/세럼/앰플",
+      "price": 42000
+    },
+    {
+      "product_id": "A000000006564",
+      "name": "우르오스 올인원 스킨로션 200ml",
+      "brand": "우르오스",
+      "category": "로션",
+      "price": 23700
+    }
+  ],
+  "reproduction_command": ".venv/Scripts/python.exe -B -X utf8 scripts/build_sqlite_catalog.py --project-root . --write"
+}

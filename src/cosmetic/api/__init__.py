@@ -1,2 +1,0 @@
-"""Jetson serving API package."""
-
